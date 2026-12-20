@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beit HaMikdash VR</title>
+<meta name="claude:search" content="Modelo 3D recorrible del Segundo Beit HaMikdash para realidad virtual (Meta Quest, WebXR) y escritorio. Se camina por el Har HaBayit, la Ezrat Nashim, la Azará, el Mizbeaj, el Ulam y el Heijal, con kohanim haciendo la avodá, leviim cantando y etiquetas que explican cada elemento. Estilo de maqueta arquitectónica en piedra de Jerusalén y oro bajo un cielo de día.">
+<style>
+/* VOICE: reverente, sobrio, como una maqueta de museo
+   IDEA: la maqueta de piedra y oro que se recorre por dentro
+   PICTURE: el propio mundo 3D a pantalla completa
+   COLOUR and TYPE: piedra de Jerusalén, oro, tejelet; Frank Ruhl Libre / Georgia
+   LAYOUT: lienzo completo, panel de control discreto arriba a la izquierda, ficha informativa abajo */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1712;color:#f6eedc;font:15px/1.45 Georgia,"Times New Roman",serif}
+canvas{display:block}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#1a1712;z-index:20;font-size:20px;color:#f0c060;text-align:center;padding:20px}
+#hud{position:fixed;top:12px;left:12px;width:min(330px,calc(100vw - 24px));background:rgba(26,22,15,.82);border:1px solid rgba(240,192,96,.45);border-radius:12px;padding:12px 14px;z-index:5;max-height:calc(100vh - 110px);overflow:auto}
+#hud h1{font-size:20px;margin:0 0 2px;font-weight:600;color:#f0c060}
+#hud .he{font-size:18px;color:#f6eedc;margin:0 0 8px;direction:rtl;text-align:left}
+#hud p{margin:6px 0;font-size:13.5px;color:#e6dcc6}
+#hud details{margin-top:8px}
+#hud summary{cursor:pointer;color:#f0c060;min-height:28px}
+#views{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#views button,#hud .row button{font:13px Georgia,serif;background:#3a3020;color:#f6eedc;border:1px solid #7a6334;border-radius:8px;padding:7px 9px;cursor:pointer;min-height:34px}
+#views button:hover,#hud .row button:hover{background:#5a4828}
+#views button:focus-visible,#hud .row button:focus-visible{outline:2px solid #f0c060}
+#hud .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+kbd{background:#3a3020;border:1px solid #7a6334;border-radius:4px;padding:0 4px;font-size:12px}
+#info{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));background:rgba(26,22,15,.92);border:1px solid #f0c060;border-radius:12px;padding:14px 18px;z-index:6}
+#info h2{margin:0;font-size:22px;color:#f0c060;font-weight:600}
+#info .he{font-size:22px;direction:rtl;margin:2px 0 6px}
+#info p{margin:0;font-size:15.5px}
+#info button{position:absolute;top:8px;right:10px;background:none;border:0;color:#f0c060;font-size:24px;cursor:pointer;width:40px;height:40px}
+#hint{position:fixed;right:12px;top:12px;z-index:5;background:rgba(26,22,15,.82);border:1px solid rgba(240,192,96,.45);border-radius:10px;padding:8px 12px;font-size:13px;max-width:260px}
+@media(max-width:600px){#hint{display:none}#hud{max-height:45vh}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load">Construyendo el Beit HaMikdash…<br><small style="color:#e6dcc6">בית המקדש</small></div>
+<div id="hud">
+  <h1>Beit HaMikdash</h1>
+  <div class="he">בית המקדש השני</div>
+  <p>Escala real: 1 amá ≈ 50 cm. Medidas según la Mishná, Masejet Midot.</p>
+  <div class="row"><button id="bLabels">Etiquetas: sí</button><button id="bFly">Volar: no</button></div>
+  <details open><summary>Ir a un lugar</summary><div id="views"></div></details>
+  <details><summary>Controles</summary>
+    <p><b>Meta Quest:</b> joystick izq. = caminar (grip izq. = correr) · joystick der. = girar (en vuelo: subir/bajar) · gatillo = info de lo que apuntas · <kbd>A</kbd>/<kbd>X</kbd> = lugar siguiente/anterior · <kbd>B</kbd> = etiquetas · <kbd>Y</kbd> = volar.</p>
+    <p><b>Computadora:</b> <kbd>W A S D</kbd> caminar · arrastrar el ratón = mirar · <kbd>Shift</kbd> correr · <kbd>F</kbd> volar (<kbd>Espacio</kbd>/<kbd>C</kbd> subir/bajar) · <kbd>N</kbd>/<kbd>P</kbd> lugares · <kbd>L</kbd> etiquetas · clic en una etiqueta = info.</p>
+  </details>
+</div>
+<div id="hint">Haz clic en cualquier etiqueta para leer su explicación.</div>
+<div id="info" hidden><button id="infoX" aria-label="Cerrar">×</button><h2 id="iT"></h2><div class="he" id="iH"></div><p id="iD"></p></div>
+
+<script type="module">
+import * as THREE from 'three';
+import {VRButton} from 'three/addons/webxr/VRButton.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const A=0.5, STEP=0.55, PI=Math.PI;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.95;
+renderer.xr.enabled=true; renderer.xr.setReferenceSpaceType('local-floor');
+document.body.appendChild(renderer.domElement);
+document.body.appendChild(VRButton.createButton(renderer));
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0xdfe6ea,380,2600);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.05,6000);
+const rig=new THREE.Group(); rig.add(camera); scene.add(rig); camera.position.y=1.65;
+const pm=new THREE.PMREMGenerator(renderer); const env=pm.fromScene(new RoomEnvironment(),0.04).texture;
+scene.add(new THREE.HemisphereLight(0xfff3df,0x8f7d5e,1.05));
+const sun=new THREE.DirectionalLight(0xfff1d6,1.9); sun.position.set(300,500,260); scene.add(sun);
+
+// sky
+const sky=new THREE.Mesh(new THREE.SphereGeometry(4500,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 vP;void main(){float h=max(vP.y,0.);vec3 c=mix(vec3(.87,.90,.92),vec3(.33,.54,.83),pow(h,.55));gl_FragColor=vec4(c,1.);}'}));
+sky.renderOrder=-1; scene.add(sky);
+
+// ---------- textures ----------
+function canvasTex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=4;return t;}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function speckle(g,w,h,n,a){for(let i=0;i<n;i++){const v=Math.random()<.5?0:255;g.fillStyle=`rgba(${v},${v},${v},${Math.random()*a})`;g.fillRect(Math.random()*w,Math.random()*h,2,2);}}
+const ashlar=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#b9ae98';g.fillRect(0,0,w,h);const rh=64;
+ for(let r=0;r<4;r++){let px=r%2?-90:-20;while(px<w){const bw=rnd(110,230);const y=r*rh;const l=rnd(236,252);
+  g.fillStyle=`rgb(${l},${l-6},${l-20})`;g.fillRect(px+2,y+2,bw-4,rh-4);
+  g.fillStyle=`rgb(${l-12},${l-19},${l-34})`;g.fillRect(px+9,y+9,bw-18,rh-18);px+=bw;}}
+ speckle(g,w,h,5000,.12);});
+const paving=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#c8bea8';g.fillRect(0,0,w,h);
+ for(let r=0;r<2;r++)for(let c=0;c<2;c++){const l=rnd(238,252);g.fillStyle=`rgb(${l},${l-4},${l-14})`;g.fillRect(c*128+2,r*128+2,124,124);}speckle(g,w,h,2500,.1);});
+
+// ---------- static geometry buckets ----------
+const buckets={};
+function prep(g,color,j=0.04){if(g.index)g=g.toNonIndexed();for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal')g.deleteAttribute(n);
+ const n=g.attributes.position.count,c=new THREE.Color(color),f=1+(Math.random()*2-1)*j,arr=new Float32Array(n*3);
+ for(let i=0;i<n;i++){arr[i*3]=c.r*f;arr[i*3+1]=c.g*f;arr[i*3+2]=c.b*f;}g.setAttribute('color',new THREE.BufferAttribute(arr,3));return g;}
+function G(k,color,g,j){(buckets[k]||(buckets[k]=[])).push(prep(g,color,j));}
+const boxes=[],ramps=[],discs=[];
+// box in amot
+function B(k,col,x0,x1,y0,y1,z0,z1,o={}){
+ const g=new THREE.BoxGeometry((x1-x0)*A,(y1-y0)*A,(z1-z0)*A);g.translate((x0+x1)/2*A,(y0+y1)/2*A,(z0+z1)/2*A);G(k,col,g,o.j);
+ if(!o.nc)boxes.push({x0:x0*A,x1:x1*A,y0:y0*A,y1:y1*A,z0:z0*A,z1:z1*A});}
+function solid(x0,x1,y0,y1,z0,z1){boxes.push({x0:x0*A,x1:x1*A,y0:y0*A,y1:y1*A,z0:z0*A,z1:z1*A});}
+function cyl(k,col,cx,cz,r,y0,y1,seg=12,rt){const g=new THREE.CylinderGeometry((rt??r)*A,r*A,(y1-y0)*A,seg);g.translate(cx*A,(y0+y1)/2*A,cz*A);G(k,col,g);}
+function ramp(k,col,x0,x1,z0,z1,hA,hB,axis,yb){ // hA at min coord, hB at max coord (amot)
+ const top=Math.max(hA,hB);let g=new THREE.BoxGeometry((x1-x0)*A,(top-yb)*A,(z1-z0)*A).toNonIndexed();
+ const p=g.attributes.position;const hy=(top-yb)*A/2;
+ for(let i=0;i<p.count;i++){if(p.getY(i)>0){const t=axis==='x'?(p.getX(i)/((x1-x0)*A)+.5):(p.getZ(i)/((z1-z0)*A)+.5);p.setY(i,-hy+((hA+(hB-hA)*t)-yb)*A);}}
+ g.computeVertexNormals();g.translate((x0+x1)/2*A,(yb+top)/2*A,(z0+z1)/2*A);G(k,col,g);
+ ramps.push({x0:x0*A,x1:x1*A,z0:z0*A,z1:z1*A,axis,hA:hA*A,hB:hB*A});}
+// walls with gates. along x: thickness in z
+function wallX(x0,x1,z0,z1,y0,y1,gates=[],o={}){const k=o.k||'stone',col=o.col||STONE;let cur=x0;
+ for(const g of gates){const a=g.c-g.w/2,b=g.c+g.w/2;if(a>cur)B(k,col,cur,a,y0,y1,z0,z1);if(g.yb>y0)B(k,col,a,b,y0,g.yb,z0,z1);if(g.yt<y1)B(k,col,a,b,g.yt,y1,z0,z1);
+  B('gold',GOLD,a-.6,b+.6,g.yt,g.yt+.6,z0-.15,z1+.15,{nc:1});
+  if(g.door){const zf=g.inDir>0?z1:z0,ze=zf+g.inDir*g.w/2;B('gold',g.door,a,a+.3,g.yb,g.yt,Math.min(zf,ze),Math.max(zf,ze),{nc:1});B('gold',g.door,b-.3,b,g.yb,g.yt,Math.min(zf,ze),Math.max(zf,ze),{nc:1});}
+  cur=b;}
+ if(x1>cur)B(k,col,cur,x1,y0,y1,z0,z1);}
+function wallZ(z0,z1,x0,x1,y0,y1,gates=[],o={}){const k=o.k||'stone',col=o.col||STONE;let cur=z0;
+ for(const g of gates){const a=g.c-g.w/2,b=g.c+g.w/2;if(a>cur)B(k,col,x0,x1,y0,y1,cur,a);if(g.yb>y0)B(k,col,x0,x1,y0,g.yb,a,b);if(g.yt<y1)B(k,col,x0,x1,g.yt,y1,a,b);
+  B('gold',GOLD,x0-.15,x1+.15,g.yt,g.yt+.6,a-.6,b+.6,{nc:1});
+  if(g.door){const xf=g.inDir>0?x1:x0,xe=xf+g.inDir*g.w/2;B('gold',g.door,Math.min(xf,xe),Math.max(xf,xe),g.yb,g.yt,a,a+.3,{nc:1});B('gold',g.door,Math.min(xf,xe),Math.max(xf,xe),g.yb,g.yt,b-.3,b,{nc:1});}
+  cur=b;}
+ if(z1>cur)B(k,col,x0,x1,y0,y1,cur,z1);}
+
+const STONE=0xeadfc6,STONE2=0xe0d3b5,PAVE=0xdccfb3,MARBLE=0xf0ebe1,WHITE=0xf7f4ee,GOLD=0xffc85a,BRONZE=0xd3925a,SILVER=0xe3e6ec,CEDAR=0x8b5a34,IRON=0x4a4744,RED=0xb02a28;
+
+// ---------- terrain & surroundings ----------
+{const g=new THREE.PlaneGeometry(9000,9000,1,1);g.rotateX(-PI/2);g.translate(0,-15,0);G('plain',0xa8966e,g,0);
+ boxes.push({x0:-1e5,x1:1e5,y0:-1e4,y1:-15,z0:-1e5,z1:1e5});
+ const hill=(x,y,z,sx,sy,sz,c)=>{const g=new THREE.SphereGeometry(1,28,14);g.scale(sx,sy,sz);g.translate(x,y,z);G('plain',c,g,.02);};
+ hill(1000,-70,80,380,150,800,0x8b8a5a);   // Har HaZeitim
+ hill(-700,-60,-200,500,100,500,0x9c8d66); hill(-200,-80,-900,700,110,400,0x9a8b62); hill(150,-90,900,700,120,400,0x978960);hill(700,-70,-800,400,100,300,0x928a60);
+ // olive trees on Har HaZeitim
+ const tg=new THREE.IcosahedronGeometry(1,0),tm=new THREE.MeshLambertMaterial({color:0x5d6b3a,flatShading:true});const trees=new THREE.InstancedMesh(tg,tm,320);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3();
+ for(let i=0;i<320;i++){let d;do{d=new THREE.Vector3(rnd(-1,.2),rnd(.15,1),rnd(-1,1)).normalize();}while(d.y<.2);p.set(1000+d.x*380,-70+d.y*150,80+d.z*800);const k=rnd(3,6);s.set(k,k*.8,k);m.compose(p,q,s);trees.setMatrixAt(i,m);}
+ scene.add(trees);
+ // city houses
+ const hg=new THREE.BoxGeometry(1,1,1);hg.translate(0,.5,0);const hm=new THREE.MeshLambertMaterial({map:ashlar});const N=520;const houses=new THREE.InstancedMesh(hg,hm,N);const c=new THREE.Color();let n=0;
+ while(n<N){const x=rnd(-520,260),z=rnd(-420,520);if(x>-55&&x<245&&z>-120&&z<200)continue;if(x>235)continue;const w=rnd(7,16),h=rnd(5,12),d=rnd(7,16);
+  m.compose(p.set(x,-15,z),q.setFromAxisAngle(new THREE.Vector3(0,1,0),rnd(-.1,.1)),s.set(w,h,d));houses.setMatrixAt(n,m);c.setHSL(.1,rnd(.15,.3),rnd(.72,.85));houses.setColorAt(n,c);n++;}
+ scene.add(houses);}
+
+// ---------- Har HaBayit (500 x 500 amot) ----------
+// mount x -60..440, z -172.5..327.5, platform top y=0, outside streets y=-30
+B('pave',PAVE,-60,440,-30,0,-172.5,327.5);
+wallX(-68,448,-180.5,-172.5,-30,30,[{c:210,w:10,yb:0,yt:20}]);              // north (Tadi)
+wallX(-68,448,327.5,335.5,-30,34,[{c:120,w:10,yb:0,yt:20},{c:280,w:10,yb:0,yt:20}]); // south (Chulda)
+wallZ(-172.5,327.5,-68,-60,-30,30,[{c:0,w:10,yb:0,yt:20}]);               // west (Kiponus)
+wallZ(-172.5,327.5,440,448,-30,8,[{c:0,w:10,yb:0,yt:20}]);                // east, low (Shushan)
+// Shushan gatehouse
+B('stone',STONE,438,450,-30,30,-14,-5);B('stone',STONE,438,450,-30,30,5,14);B('stone',STONE,438,450,20,30,-5,5);
+// stairs/ramps down to the streets
+ramp('stone',STONE2,205,215,-240.5,-180.5,-30,0,'z',-30);
+ramp('stone',STONE2,115,125,335.5,395.5,0,-30,'z',-30);ramp('stone',STONE2,275,285,335.5,395.5,0,-30,'z',-30);
+ramp('stone',STONE2,-128,-68,-5,5,-30,0,'x',-30);ramp('stone',STONE2,448,508,-5,5,0,-30,'x',-30);
+// porticos (stav)
+function colonnade(axis,fixed,from,to,step,h,r=1.15){for(let v=from;v<=to;v+=step){const x=axis==='x'?v:fixed,z=axis==='x'?fixed:v;
+ const g=new THREE.CylinderGeometry(r*A*.9,r*A,h*A,8,1,true);g.translate(x*A,h/2*A,z*A);G('stone',WHITE,g,.02);
+ B('stone',WHITE,x-r*1.3,x+r*1.3,0,1,z-r*1.3,z+r*1.3,{nc:1});B('stone',WHITE,x-r*1.4,x+r*1.4,h-1.2,h,z-r*1.4,z+r*1.4,{nc:1});}}
+colonnade('x',-160,-50,430,10,25);colonnade('x',-148,-50,430,10,25);B('stone',STONE,-60,440,25,28,-172.5,-142,{nc:1});
+colonnade('z',-46,-160,315,10,22);B('stone',STONE,-60,-40,22,25,-172.5,327.5,{nc:1});
+colonnade('x',313,-50,430,10,35,1.4);colonnade('x',298,-50,430,10,35,1.4);colonnade('x',283,-50,430,10,35,1.4);B('stone',STONE,-60,440,35,38,276,327.5,{nc:1});
+
+// ---------- inner complex base: steps, Cheil, Soreg ----------
+B('pave',PAVE,-15,342,0,6,-82.5,82.5);
+for(let k=0;k<12;k++){const e=12-k;B('stone',STONE2,-15-e,342+e,0,(k+1)*.5,-82.5-e,82.5+e);}
+// soreg lattice fence (10 tefachim)
+{const H=1.67,gapsX=[[33,47],[88,102],[118,132],[253,267]],inGap=(v,g)=>g.some(([a,b])=>v>a&&v<b);
+ const post=(x,z)=>B('plain',0x9b7b52,x-.12,x+.12,0,H,z-.12,z+.12,{nc:1});
+ for(const z of [-97.5,97.5]){for(let x=-30;x<=357;x+=1.2)if(!inGap(x,gapsX))post(x,z);
+  let cur=-30;for(const [a,b] of [...gapsX,[357,999]]){for(const y of [.5,1.55])B('plain',0x9b7b52,cur,a,y,y+.12,z-.08,z+.08,{nc:1});solid(cur,a,0,H,z-.1,z+.1);cur=b;}}
+ for(const x of [-30,357]){const gz=x>0?[[-7,7]]:[];for(let z=-97.5;z<=97.5;z+=1.2)if(!inGap(z,gz))post(x,z);
+  let cur=-97.5;for(const [a,b] of [...gz,[97.5,999]]){for(const y of [.5,1.55])B('plain',0x9b7b52,x-.08,x+.08,y,y+.12,cur,a,{nc:1});solid(x-.1,x+.1,0,H,cur,a);cur=b;}}}
+
+// ---------- Azara & Ezrat Nashim floors ----------
+B('pave',MARBLE,0,175,6,14.5,-67.5,67.5);      // Ezrat Kohanim & rest of azara
+B('pave',MARBLE,175,176,6,14,-67.5,67.5);
+B('pave',MARBLE,176,192,6,13.5,-67.5,67.5);    // Ezrat Israel (+ gate floor)
+// walls of the Azara (gold-plated doors)
+const azGates=(inDir)=>[{c:40,w:10,yb:14.5,yt:34.5,door:GOLD,inDir},{c:95,w:10,yb:14.5,yt:34.5,door:GOLD,inDir},{c:125,w:10,yb:14.5,yt:34.5,door:GOLD,inDir}];
+wallX(-5,192,-72.5,-67.5,6,44.5,azGates(1));
+wallX(-5,192,67.5,72.5,6,44.5,azGates(-1));
+wallZ(-72.5,72.5,-5,0,6,44.5);
+wallZ(-67.5,67.5,187,192,6,44.5,[{c:0,w:10,yb:13.5,yt:33.5,door:BRONZE,inDir:-1}]); // Shaar Nikanor
+B('stone',STONE,185,194,44.5,52,-12,12);B('gold',BRONZE,192,192.25,13.5,36,-8,-5,{nc:1});B('gold',BRONZE,192,192.25,13.5,36,5,8,{nc:1});B('gold',BRONZE,192,192.25,33.5,36,-5,5,{nc:1});
+// outer stairs at the azara gates (cheil -> azara, 17 steps)
+for(const c of [40,95,125])for(let j=0;j<17;j++){const t=6+(j+1)*.5,e=17-j;B('stone',STONE2,c-5,c+5,0,t,-72.5-e,-72.5);B('stone',STONE2,c-5,c+5,0,t,72.5,72.5+e);}
+// Ezrat Nashim walls
+wallX(192,332,-72.5,-67.5,6,31,[{c:260,w:10,yb:6,yt:26,door:GOLD,inDir:1}]);
+wallX(192,332,67.5,72.5,6,31,[{c:260,w:10,yb:6,yt:26,door:GOLD,inDir:-1}]);
+wallZ(-72.5,72.5,327,332,6,31,[{c:0,w:10,yb:6,yt:26,door:GOLD,inDir:-1}]);
+// 15 semicircular steps (Shir HaMaalot)
+for(let i=0;i<15;i++){const r=15.5-i*.5,top=6+(i+1)*.5;const g=new THREE.CylinderGeometry(r*A,r*A,(top-6)*A,40,1,false,0,PI);g.translate(192*A,(6+top)/2*A,0);G('stone',MARBLE,g,.015);discs.push({cx:192*A,cz:0,r:r*A,top:top*A});}
+// corner chambers of Ezrat Nashim (unroofed)
+function room(x0,x1,z0,z1,y0,h,door){const t=1.5,y1=y0+h;
+ const sideX=(z,a,b)=>{if(door&&door.side==='z'&&Math.abs(door.at-z)<2){B('stone',STONE,x0,door.c-3,y0,y1,a,b);B('stone',STONE,door.c+3,x1,y0,y1,a,b);B('stone',STONE,door.c-3,door.c+3,y0+8,y1,a,b);}else B('stone',STONE,x0,x1,y0,y1,a,b);};
+ const sideZ=(x,a,b)=>{if(door&&door.side==='x'&&Math.abs(door.at-x)<2){B('stone',STONE,a,b,y0,y1,z0,door.c-3);B('stone',STONE,a,b,y0,y1,door.c+3,z1);B('stone',STONE,a,b,y0+8,y1,door.c-3,door.c+3);}else B('stone',STONE,a,b,y0,y1,z0,z1);};
+ sideX(z0,z0,z0+t);sideX(z1,z1-t,z1);sideZ(x0,x0,x0+t);sideZ(x1,x1-t,x1);}
+room(287,327,27.5,67.5,6,14,{side:'z',at:27.5,c:307});   // SE Nezirim
+room(287,327,-67.5,-27.5,6,14,{side:'z',at:-27.5,c:307}); // NE Etzim
+room(192,232,-67.5,-27.5,6,14,{side:'z',at:-27.5,c:212}); // NW Metzoraim
+room(192,232,27.5,67.5,6,14,{side:'z',at:27.5,c:212});    // SW Shemanim
+// balcony (gezuztra)
+for(const s of [-1,1]){B('stone',STONE2,232,287,18,18.6,s<0?-67.5:61.5,s<0?-61.5:67.5,{nc:1});B('plain',CEDAR,232,287,18.6,20.4,s<0?-61.7:61.5,s<0?-61.5:61.7,{nc:1});}
+B('stone',STONE2,321,327,18,18.6,-27.5,27.5,{nc:1});
+// golden menorot of Simchat Beit HaShoeva
+for(const [x,z] of [[232,-30],[232,30],[290,-30],[290,30]]){cyl('gold',GOLD,x,z,.8,6,56,10);for(const [dx,dz] of [[-2,-2],[2,-2],[-2,2],[2,2]]){cyl('gold',GOLD,x+dx,z+dz,1,55,57,10,1.4);}B('gold',GOLD,x-2.4,x+2.4,54,54.6,z-.3,z+.3,{nc:1});B('gold',GOLD,x-.3,x+.3,54,54.6,z-2.4,z+2.4,{nc:1});}
+// 13 shofarot (donation chests)
+for(let i=0;i<13;i++){const x=238+i*3.6;B('plain',0x7a5a32,x-.8,x+.8,6,8,64,65.6);const g=new THREE.ConeGeometry(.5*A,2.6*A,8);g.translate(x*A,9.3*A,64.8*A);G('gold',BRONZE,g);}
+
+// ---------- Lishkot of the Azara ----------
+B('stone',STONE,155,165,14.5,32,-67.5,-59.5);B('stone',STONE,143,153,14.5,32,-67.5,-59.5);B('stone',STONE,131,141,14.5,32,-67.5,-59.5); // Melach, Parva, Medichin
+B('stone',STONE,103,119,6,38,-84,-60);{const g=new THREE.SphereGeometry(7*A,16,8,0,2*PI,0,PI/2);g.translate(111*A,38*A,-72*A);G('stone',STONE,g);} // Beit HaMoked
+B('stone',STONE,60,80,14.5,32,59.5,67.5);B('stone',STONE,140,155,14.5,32,59.5,67.5);B('stone',STONE,160,182,6,34,55,80); // Etz, Gola, Gazit
+cyl('stone',STONE2,147.5,57.5,1.2,14.5,16,12);B('plain',CEDAR,146,149,16,16.2,57,58,{nc:1}); // Gola well
+
+// ---------- Heichal building ----------
+B('stone',STONE,11,95,14.5,20.5,-35,35);B('stone',STONE,95,111,14.5,20.5,-50,50);
+for(let j=0;j<12;j++)B('pave',MARBLE,111,123-j,14.5,14.5+(j+1)*.5,-25,25); // 12 steps to the Ulam
+const HC=0xf4eee1;
+wallZ(-50,50,106,111,20.5,120.5,[{c:0,w:20,yb:20.5,yt:60.5}],{col:HC});             // Ulam facade
+B('stone',HC,95,106,20.5,120.5,-50,-45);B('stone',HC,95,106,20.5,120.5,45,50);
+wallZ(-50,50,89,95,20.5,120.5,[{c:0,w:10,yb:20.5,yt:40.5,door:GOLD,inDir:-1}],{col:HC}); // Heichal entrance
+B('stone',HC,89,106,110.5,120.5,-45,45);
+B('stone',HC,11,89,20.5,120.5,-35,-10);B('stone',HC,11,89,20.5,120.5,10,35);B('stone',HC,11,28,20.5,120.5,-10,10);B('stone',HC,28,89,60.5,120.5,-10,10);
+solid(48,49,20.5,60.5,-10,10); // the parochot are not to be crossed
+// gold lining of the Heichal (Midot 4:1)
+B('gold',GOLD,49,88.95,20.5,60.5,-10,-9.92,{nc:1});B('gold',GOLD,49,88.95,20.5,60.5,9.92,10,{nc:1});B('gold',GOLD,28,89,60.42,60.5,-10,10,{nc:1});
+B('gold',GOLD,88.9,88.98,20.5,60.5,-10,-5,{nc:1});B('gold',GOLD,88.9,88.98,20.5,60.5,5,10,{nc:1});B('gold',GOLD,88.9,88.98,40.5,60.5,-5,5,{nc:1});
+B('gold',GOLD,28,48,20.5,60.5,-10,-9.92,{nc:1});B('gold',GOLD,28,48,20.5,60.5,9.92,10,{nc:1});B('gold',GOLD,28.02,28.1,20.5,60.5,-10,10,{nc:1});
+B('pave',MARBLE,28,89,20.5,20.55,-10,10,{nc:1});
+// facade gold plating, cornices, oak beams
+B('gold',GOLD,111,111.25,20.5,60.5,-14,-10,{nc:1});B('gold',GOLD,111,111.25,20.5,60.5,10,14,{nc:1});B('gold',GOLD,111,111.25,60.5,64,-14,14,{nc:1});
+for(const y of [60.5,90,118])B('gold',GOLD,111,111.6,y,y+1,-50,50,{nc:1});
+for(let j=0;j<5;j++)B('plain',CEDAR,111.2,112,64.5+j*1.2,65.5+j*1.2,-(12+j*1.5),12+j*1.5,{nc:1});
+for(let x=20;x<89;x+=12)for(const s of [-1,1])B('plain',0x3a3228,x,x+1.6,80,94,s*35-.2,s*35+.2,{nc:1}); // windows
+// roof parapet & kaley orev (gold spikes)
+{const ring=[[11,89,-35,-34],[11,89,34,35],[11,12,-35,35],[89,111,-50,-49],[89,111,49,50],[110,111,-50,50],[89,90,-50,-35],[89,90,35,50]];
+ for(const [x0,x1,z0,z1] of ring){B('stone',HC,x0,x1,120.5,123,z0,z1,{nc:1});const L=Math.max(x1-x0,z1-z0),along=(x1-x0)>(z1-z0);
+  for(let v=1;v<L;v+=2.5){const x=along?x0+v:(x0+x1)/2,z=along?(z0+z1)/2:z0+v;const g=new THREE.ConeGeometry(.12*A,1.6*A,4);g.translate(x*A,123.8*A,z*A);G('gold',GOLD,g);}}}
+// golden vine over the Heichal entrance (Midot 3:8)
+{const pts=[];for(let i=0;i<=40;i++){const z=-11+i*22/40;pts.push(new THREE.Vector3(95.7*A,(43+Math.sin(i*.7)*1.2)*A,z*A));}
+ G('gold',GOLD,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,.12*A,5));
+ for(let i=0;i<40;i+=2){const p=pts[i];const l=new THREE.SphereGeometry(.6*A,6,4);l.scale(.3,1,1.4);l.translate(p.x+.05,p.y+.35*(i%4?1:-1),p.z);G('gold',GOLD,l);
+  if(i%6===0)for(let k=0;k<6;k++){const s=new THREE.SphereGeometry(.18*A,6,4);s.translate(p.x+.1,p.y-.35-k*.08,p.z+(k%2-.5)*.12);G('gold',GOLD,s);}}
+ for(const z of [-11,11])cyl('gold',GOLD,95.7,z,.15,40,45,6);}
+// golden chains in the Ulam
+for(const z of [-30,-20,20,30]){cyl('gold',GOLD,100,z,.08,80,110.5,4);const t=new THREE.TorusGeometry(1*A,.12*A,6,16);t.rotateX(PI/2);t.translate(100*A,80*A,z*A);G('gold',GOLD,t);}
+// tables of marble and gold in the Ulam (lechem hapanim)
+B('pave',MARBLE,96,100,20.5,22,-17,-14);B('gold',GOLD,96,100,20.5,22,14,17);
+
+// ---------- Inside the Heichal ----------
+const HF=20.5*A; // floor (m)
+// Menorah (south)
+{const mx=64*A,mz=6*A,M=(g,x,y,z)=>{g.translate(mx+x,HF+y,mz+z);G('gold',GOLD,g);};
+ for(let i=0;i<3;i++){const g=new THREE.BoxGeometry(.04,.14,.18);g.rotateY(i*2*PI/3);g.translate(Math.sin(i*2*PI/3)*.1,0,Math.cos(i*2*PI/3)*.1);M(g,0,.07,0);}
+ M(new THREE.CylinderGeometry(.03,.09,.18,8),0,.15,0);M(new THREE.CylinderGeometry(.028,.028,1.3,8),0,.85,0);
+ for(const r of [.16,.32,.48]){const t=new THREE.TorusGeometry(r,.022,6,24,PI);t.rotateZ(PI);M(t,0,1.42,0);for(const s of [-1,1]){M(new THREE.SphereGeometry(.034,8,6),s*r*.707,1.42-r*.707,0);}}
+ for(const y of [.55,.75,.95,1.1,1.26])M(new THREE.SphereGeometry(.04,8,6),0,y,0);
+ for(const x of [-.48,-.32,-.16,0,.16,.32,.48])M(new THREE.CylinderGeometry(.045,.03,.06,8),x,1.45,0);
+ for(let i=0;i<3;i++)B('stone',MARBLE,62.5,65.5,20.5,20.5+.33*(i+1),2.6+i*.5,4.2,{nc:1});}
+// Shulchan (north) with 12 loaves
+{const sx=64*A,sz=-6*A,S=(g,x,y,z,k='gold',c=GOLD)=>{g.translate(sx+x,HF+y,sz+z);G(k,c,g);};
+ S(new THREE.BoxGeometry(1.0,.05,.5),0,.74,0);S(new THREE.BoxGeometry(.96,.06,.46),0,.6,0);
+ for(const [x,z] of [[-.46,-.21],[.46,-.21],[-.46,.21],[.46,.21]])S(new THREE.BoxGeometry(.05,.74,.05),x,.37,z);
+ for(const x of [-.25,.25]){for(let i=0;i<6;i++)S(new THREE.BoxGeometry(.4,.07,.72),x,.8+i*.095,0,'plain',0xd29a55);S(new THREE.CylinderGeometry(.06,.05,.06,10),x,1.39,0);}
+ for(let i=0;i<5;i++)for(const x of [-.25,.25])S(new THREE.CylinderGeometry(.008,.008,.74,4).rotateX(PI/2),x,.85+i*.095,0);}
+// Mizbeach HaZahav (golden incense altar)
+{const ax=72*A,G2=(g,x,y,z)=>{g.translate(ax+x,HF+y,z);G('gold',GOLD,g);};G2(new THREE.BoxGeometry(.5,1,.5),0,.5,0);G2(new THREE.BoxGeometry(.56,.05,.56),0,.97,0);
+ for(const [x,z] of [[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]])G2(new THREE.BoxGeometry(.07,.1,.07),x,1.05,z);
+ const c=new THREE.BoxGeometry(.3,.04,.3);c.translate(ax,HF+1.02,0);G('plain',0x7a2a10,c);}
+// Parochot (two curtains, amah traksin between them)
+const parTex=canvasTex(256,512,(g,w,h)=>{g.fillStyle='#24418f';g.fillRect(0,0,w,h);const cols=['#6e2766','#b3242c','#efe9dc','#24418f'];
+ for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){g.fillStyle=cols[((x+y)/32)%4|0];g.beginPath();g.moveTo(x+16,y+3);g.lineTo(x+29,y+16);g.lineTo(x+16,y+29);g.lineTo(x+3,y+16);g.fill();}
+ g.globalAlpha=.25;for(let x=0;x<w;x+=3){g.fillStyle=x%6?'#000':'#fff';g.fillRect(x,0,1,h);}});
+parTex.repeat.set(5,5);
+const parMat=new THREE.MeshLambertMaterial({map:parTex,side:THREE.DoubleSide});
+for(const [x,z0,z1] of [[49,-10,8.6],[48,-8.6,10]]){const w=(z1-z0)*A,g=new THREE.PlaneGeometry(w,40*A,60,1);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*9)*.06);g.computeVertexNormals();g.rotateY(PI/2);g.translate(x*A,(40.5)*A,(z0+z1)/2*A);scene.add(new THREE.Mesh(g,parMat));}
+// Kodesh HaKodashim: Even HaShetiya
+{const g=new THREE.DodecahedronGeometry(1,1);g.scale(2.2,.35,1.8);g.translate(38*A,HF,0);G('plain',0x8f8574,g,.05);}
+
+// ---------- Mizbeach HaOla ----------
+const MW=0xf3f0e8;
+B('stone',MW,133,165,14.5,15.5,-11,21);B('stone',MW,134,164,15.5,20.5,-10,20);B('stone',MW,135,163,20.5,23.5,-9,19);
+B('plain',RED,133.9,164.1,19.4,19.7,-10.1,20.1,{nc:1}); // chut hasikra
+for(const [x,z] of [[135,-9],[162,-9],[135,18],[162,18]])B('stone',MW,x,x+1,23.5,24.5,z,z+1,{nc:1}); // karnot
+ramp('stone',MW,141,157,19,53,23.5,14.5,'z',14.5); // kevesh
+{const g=new THREE.SphereGeometry(3.5*A,14,8);g.scale(1,.45,1);g.translate(149*A,23.5*A,5*A);G('plain',0x8d877e,g,.03);} // tapuach
+for(let i=0;i<14;i++){const g=new THREE.CylinderGeometry(.2*A,.2*A,7*A,6);g.rotateX(PI/2);g.rotateY(i%2?0:PI/2);g.translate((153+(i%7))*A,(23.8+Math.floor(i/7)*.4)*A,(2+(i%5))*A);G('plain',0x6b4a2e,g,.1);} // fig wood
+for(const x of [137,138.2])cyl('gold',SILVER,x,17.5,.35,23.5,24,10,.45); // sefalim for nesachim
+// tables of marble and silver west of the kevesh (Shekalim 6:4)
+B('pave',MARBLE,136,139.5,14.5,16.5,30,33);B('gold',SILVER,136,139.5,14.5,16.5,36,39);
+// Kiyor with 12 spouts + Mukhni
+{const kx=127,kz=15;cyl('gold',BRONZE,kx,kz,1.6,14.5,17,12,1);
+ const pts=[];for(let i=0;i<=10;i++){const t=i/10;pts.push(new THREE.Vector2((1+2*Math.sin(t*PI/2))*A,t*3*A));}const lg=new THREE.LatheGeometry(pts,24);lg.translate(kx*A,17*A,kz*A);G('gold',BRONZE,lg);
+ for(let i=0;i<12;i++){const a=i/12*2*PI,g=new THREE.CylinderGeometry(.08*A,.08*A,1*A,6);g.rotateZ(PI/2);g.rotateY(a);g.translate((kx+Math.cos(a)*1.9)*A,17.6*A,(kz-Math.sin(a)*1.9)*A);G('gold',BRONZE,g);}
+ const w=new THREE.TorusGeometry(1.8*A,.15*A,6,16);w.translate(kx*A,18*A,(kz+4)*A);G('plain',CEDAR,w);cyl('plain',CEDAR,kx,kz+4,.15,14.5,18,6);
+ solid(kx-2.5,kx+2.5,14.5,20,kz-2.5,kz+2.5);}
+// Beit HaMitbachayim: 24 rings, 8 pillars with cedar beams & hooks, 8 marble tables
+for(let r=0;r<4;r++)for(let c=0;c<6;c++){const t=new THREE.TorusGeometry(.5*A,.08*A,6,12);t.rotateX(PI/2);t.translate((139+c*4.4)*A,14.55*A,(-16-r*4)*A);G('plain',IRON,t);}
+for(let k=0;k<8;k++){const x=137+k*4;cyl('stone',WHITE,x,-37,.6,14.5,20.5,8);B('plain',CEDAR,x-.4,x+.4,20.5,21.2,-40,-34);
+ for(const z of [-39.3,-37,-34.7]){cyl('plain',IRON,x,z,.06,19.6,20.5,4);}}
+for(let k=0;k<8;k++){const x=137+k*4;B('pave',MARBLE,x-1.5,x+1.5,16.2,16.8,-48,-46);B('pave',MARBLE,x-1.1,x+1.1,14.5,16.2,-47.7,-46.3);}
+// Duchan of the Leviim
+for(const [z0,z1] of [[-45,-8],[8,45]]){B('stone',STONE2,173,178,13.5,15,z0,z1);B('stone',STONE2,173.5,177.5,13.5,15.5,z0,z1);B('stone',STONE2,174,177,13.5,16,z0,z1);}
+
+// ---------- Shaar Shushan relief ----------
+{const t=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#d9cba8';g.fillRect(0,0,w,h);g.fillStyle='#8a7550';
+  g.fillRect(60,120,392,110);for(const [x,ww,hh] of [[80,50,80],[170,60,105],[226,60,135],[290,60,105],[382,50,80]]){g.fillRect(x,230-hh-110+110-hh*0+0,ww,hh+0);}
+  g.fillStyle='#6d5b3c';for(let x=90;x<440;x+=28)g.fillRect(x,160,10,40);g.strokeStyle='#6d5b3c';g.lineWidth=6;g.strokeRect(30,20,452,216);},false);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(10*A,6*A),new THREE.MeshLambertMaterial({map:t}));m.rotation.y=PI/2;m.position.set(450.1*A,25*A,0);scene.add(m);}
+
+// ---------- merge static geometry ----------
+const mats={stone:new THREE.MeshLambertMaterial({vertexColors:true,map:ashlar}),pave:new THREE.MeshLambertMaterial({vertexColors:true,map:paving}),
+ plain:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),gold:new THREE.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:.3,envMap:env,envMapIntensity:1.3})};
+const UV={stone:[8,4],pave:[2,2],plain:[4,4],gold:[4,4]};
+for(const k in buckets){const [su,sv]=UV[k];for(const g of buckets[k]){const p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i)),x=p.getX(i),y=p.getY(i),z=p.getZ(i);let u,v;
+   if(ay>=ax&&ay>=az){u=x/su;v=z/sv;}else if(ax>=az){u=z/su;v=y/sv;}else{u=x/su;v=y/sv;}uv[i*2]=u;uv[i*2+1]=v;}
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));}
+ const m=new THREE.Mesh(mergeGeometries(buckets[k]),mats[k]);m.matrixAutoUpdate=false;scene.add(m);}
+
+// ---------- collision / floors ----------
+function floorAt(x,z,feet){let best=-1e9;const lim=feet+STEP;
+ for(const b of boxes)if(x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&b.y1<=lim&&b.y1>best)best=b.y1;
+ for(const r of ramps)if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1){const t=r.axis==='x'?(x-r.x0)/(r.x1-r.x0):(z-r.z0)/(r.z1-r.z0);const h=r.hA+(r.hB-r.hA)*t;if(h<=lim+.2&&h>best)best=h;}
+ for(const d of discs)if(x>=d.cx&&(x-d.cx)**2+(z-d.cz)**2<=d.r*d.r&&d.top<=lim&&d.top>best)best=d.top;
+ return best;}
+function blocked(x,z,feet){const r=.25;for(const b of boxes)if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&b.y1>feet+STEP&&b.y0<feet+1.7)return true;return false;}
+
+// ---------- people ----------
+const personMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const goldMat=mats.gold;
+function part(list,g,color,x,y,z,sx=1,sy=1,sz=1){g.scale(sx,sy,sz);g.translate(x,y,z);list.push(prep(g,color,.02));}
+const SKIN=[0xc89a74,0xb5845f,0xd3a882],HAIR=[0x2b1d14,0x3a2a1c,0x1e1712,0x6b6560];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const armGeoCache={};
+function armGeo(sleeve,skin){const k=sleeve+'_'+skin;if(armGeoCache[k])return armGeoCache[k];const L=[];part(L,new THREE.CylinderGeometry(.05,.065,.58,7),sleeve,0,-.29,0);part(L,new THREE.SphereGeometry(.05,7,5),skin,0,-.62,0);return armGeoCache[k]=mergeGeometries(L);}
+function makePerson(kind){
+ const L=[],Gd=[];const isK=kind==='kohen'||kind==='kg';const skin=pick(SKIN),hair=pick(HAIR);
+ const robe=isK?0xf6f4ee:kind==='levi'?0xeee7d6:kind==='woman'?pick([0x6d4c7d,0x8a5a3c,0x3f5f7a,0x7a6b4a,0x9a4a3a]):pick([0x9a7b55,0x5d6b7c,0x7d5a46,0xb9a98a,0x6f6a4e]);
+ for(const s of [-1,1])part(L,new THREE.BoxGeometry(.1,.06,.25),isK?skin:0x5a3b22,s*.09,.03,.05);
+ part(L,new THREE.CylinderGeometry(.19,.27,1.38,12),robe,0,.75,0);
+ part(L,new THREE.SphereGeometry(.21,12,6),robe,0,1.42,0,1.25,.45,.85);
+ part(L,new THREE.CylinderGeometry(.05,.055,.12,6),skin,0,1.52,0);
+ part(L,new THREE.SphereGeometry(.11,12,8),skin,0,1.64,0);
+ for(const s of [-1,1])part(L,new THREE.BoxGeometry(.025,.015,.01),0x1a1410,s*.04,1.66,.105);
+ if(kind!=='woman')part(L,new THREE.SphereGeometry(.085,10,6),kind==='kg'?0x8a8580:hair,0,1.575,.045,1,1.15,.75);
+ if(kind==='kohen'){part(L,new THREE.SphereGeometry(.13,12,8),0xfbfaf6,0,1.715,0,1,.72,1);part(L,new THREE.TorusGeometry(.115,.025,6,14).rotateX(PI/2),0xefece4,0,1.69,0);}
+ else if(kind==='kg'){part(L,new THREE.CylinderGeometry(.13,.12,.17,12),0xfbfaf6,0,1.75,0);part(L,new THREE.SphereGeometry(.13,12,6,0,2*PI,0,PI/2),0xfbfaf6,0,1.83,0,1,.5,1);
+  part(Gd,new THREE.BoxGeometry(.17,.035,.012),GOLD,0,1.715,.128);part(L,new THREE.BoxGeometry(.004,.06,.004),0x2a4fa0,0,1.75,.128);}
+ else if(kind==='woman'){part(L,new THREE.SphereGeometry(.135,12,8),pick([0xe8dcc2,0x9a6a4a,0x6a7a8a]),0,1.67,-.01,1,1.05,1.05);part(L,new THREE.CylinderGeometry(.12,.22,.55,10,1,true),0xd8ccb0,0,1.35,-.03);}
+ else if(kind==='levi'){part(L,new THREE.SphereGeometry(.112,10,6,0,2*PI,0,PI/2),hair,0,1.66,-.01);}
+ else {part(L,new THREE.SphereGeometry(.115,10,6,0,2*PI,0,PI/2),0xf2efe6,0,1.67,-.01);part(L,new THREE.CylinderGeometry(.215,.24,.6,12,1,true),0xf2efe6,0,1.22,0);
+  for(const y of [1.05,1.12])part(L,new THREE.CylinderGeometry(.243,.243,.025,12,1,true),0x22356e,0,y,0);
+  for(const [x,z] of [[-.2,.12],[.2,.12],[-.2,-.12],[.2,-.12]])part(L,new THREE.BoxGeometry(.01,.25,.01),0xeeeeee,x,.82,z);}
+ if(isK){const cs=[0x2a4fa0,0x7a2a72,0xb3242c,0xf4f1ea];for(let i=0;i<4;i++)part(L,new THREE.CylinderGeometry(.212,.214,.03,12,1,true),cs[i],0,1.0+i*.03,0);
+  for(let i=0;i<4;i++)part(L,new THREE.BoxGeometry(.06,.12,.012),cs[i],.07,.9-i*.12,.215);}
+ if(kind==='kg'){part(L,new THREE.CylinderGeometry(.215,.3,1.05,14),0x1f3f8f,0,.905,0);
+  for(let i=0;i<28;i++){const a=i/28*2*PI,x=Math.sin(a)*.3,z=Math.cos(a)*.3;if(i%2)part(Gd,new THREE.SphereGeometry(.024,6,4),GOLD,x,.36,z);else part(L,new THREE.SphereGeometry(.03,6,4),[0x2a4fa0,0x7a2a72,0xb3242c][(i/2)%3],x,.37,z);}
+  part(L,new THREE.BoxGeometry(.44,.32,.03),0xc8a040,0,.92,.215);part(L,new THREE.BoxGeometry(.44,.32,.03),0xc8a040,0,.92,-.215);
+  for(const s of [-1,1]){part(L,new THREE.BoxGeometry(.06,.03,.42),0xc8a040,s*.14,1.5,0);part(Gd,new THREE.CylinderGeometry(.04,.04,.02,8).rotateX(PI/2),GOLD,s*.15,1.5,.12);part(L,new THREE.SphereGeometry(.03,8,6),0x2d5a55,s*.15,1.5,.135);}
+  part(Gd,new THREE.BoxGeometry(.22,.24,.02),GOLD,0,1.22,.225);
+  const st=[0xc0202a,0xa8c040,0x2a9a4a,0x40c0c0,0x2040c0,0xf0f0ff,0xe08020,0x9a7a6a,0x7a2aa0,0x30a090,0x2d5a55,0xc07050];
+  for(let r=0;r<4;r++)for(let c=0;c<3;c++)part(L,new THREE.BoxGeometry(.05,.045,.02),st[r*3+c],(c-1)*.065,1.31-r*.058,.238);
+  for(const s of [-1,1])part(Gd,new THREE.BoxGeometry(.008,.18,.008),GOLD,s*.1,1.42,.21);}
+ const g=new THREE.Group();const body=new THREE.Mesh(mergeGeometries(L),personMat);g.add(body);if(Gd.length)g.add(new THREE.Mesh(mergeGeometries(Gd),goldMat));
+ const sleeve=kind==='kg'?0x1f3f8f:robe;const ag=armGeo(sleeve,skin);const arms=[];
+ for(const s of [-1,1]){const pv=new THREE.Group();pv.position.set(s*.25,1.42,0);pv.add(new THREE.Mesh(ag,personMat));g.add(pv);arms.push(pv);}
+ scene.add(g);return {g,body,L:arms[0],R:arms[1]};}
+function hold(arm,mesh,y=-.66,z=.03){mesh.position.set(0,y,z);arm.add(mesh);return mesh;}
+const mk=(geo,color,metal)=>new THREE.Mesh(geo,metal?new THREE.MeshStandardMaterial({color,metalness:1,roughness:.25,envMap:env}):new THREE.MeshLambertMaterial({color}));
+function trumpet(){const g=new THREE.Group();const t=mk(new THREE.CylinderGeometry(.012,.012,.8,6),SILVER,1);t.position.y=-.3;const b=mk(new THREE.ConeGeometry(.06,.14,10,1,true),SILVER,1);b.position.y=-.74;b.rotation.x=PI;g.add(t,b);return g;}
+function lyre(big){const g=new THREE.Group();const s=big?1.6:1;const u=mk(new THREE.TorusGeometry(.16*s,.018,6,16,PI),0x8a5a2a);u.rotation.z=PI;g.add(u);const bar=mk(new THREE.BoxGeometry(.36*s,.03,.03),0x6a4020);g.add(bar);
+ for(let i=-3;i<=3;i++){const st=mk(new THREE.BoxGeometry(.003,.16*s,.003),0xf0e0b0);st.position.set(i*.04*s,-.08*s,0);g.add(st);}g.rotation.x=PI/2;return g;}
+function sheep(x,z,y,rot=0){const L=[];part(L,new THREE.SphereGeometry(.3,10,8),0xf2ede0,0,.55,0,.9,.85,1.4);part(L,new THREE.SphereGeometry(.11,8,6),0xe6dccb,0,.68,.45,1,1,1.3);
+ part(L,new THREE.SphereGeometry(.06,6,4),0x3a332c,0,.66,.58);for(const s of [-1,1]){part(L,new THREE.BoxGeometry(.1,.03,.05),0xe0d4c0,s*.1,.74,.42);}
+ for(const [a,b] of [[-.12,.25],[.12,.25],[-.12,-.25],[.12,-.25]])part(L,new THREE.CylinderGeometry(.03,.03,.32,5),0x3a332c,a,.16,b);
+ const m=new THREE.Mesh(mergeGeometries(L),personMat);m.position.set(x*A,y*A,z*A);m.rotation.y=rot;scene.add(m);return m;}
+
+const actors=[];
+function place(p,x,z,y,fx,fz){p.g.position.set(x*A,y*A,z*A);if(fx!==undefined)p.g.rotation.y=Math.atan2((fx-x),(fz-z));}
+function walkArms(p,t,carry){const s=Math.sin(t*6);if(carry){p.L.rotation.x=p.R.rotation.x=-1.1;}else{p.L.rotation.x=s*.4;p.R.rotation.x=-s*.4;}p.body.position.y=Math.abs(Math.cos(t*6))*.02;}
+function walker(p,path,speed,y0,o={}){const st={i:0,wait:0,y:y0*A};place(p,path[0].x,path[0].z,y0);
+ actors.push((t,dt)=>{const g=p.g;if(st.wait>0){st.wait-=dt;o.onWait?o.onWait(t,p,path[st.i]):idle(p,t);return;}
+  const tg=path[(st.i+1)%path.length],dx=tg.x*A-g.position.x,dz=tg.z*A-g.position.z,d=Math.hypot(dx,dz);
+  if(d<.06){st.i=(st.i+1)%path.length;st.wait=tg.w||0;return;}
+  const s=Math.min(d,speed*dt);g.position.x+=dx/d*s;g.position.z+=dz/d*s;g.rotation.y=Math.atan2(dx,dz);
+  const f=floorAt(g.position.x,g.position.z,st.y);if(f>-1e8)st.y=f;g.position.y=st.y;walkArms(p,t,o.carry);});}
+function idle(p,t,ph=0){p.L.rotation.x=Math.sin(t*.8+ph)*.04;p.R.rotation.x=Math.sin(t*.8+ph+1)*.04;p.body.position.y=0;}
+function actor(kind,x,z,y,fx,fz,fn){const p=makePerson(kind);place(p,x,z,y,fx,fz);const ph=Math.random()*6;actors.push((t,dt)=>fn?fn(p,t+ph):idle(p,t,ph));return p;}
+
+// Kohen carrying the limbs up the kevesh
+{const p=makePerson('kohen');hold(p.R,mk(new THREE.SphereGeometry(.12,8,6).scale(1,1,2.2),0xb86a55),-.62,.2);
+ walker(p,[{x:149,z:60},{x:149,z:21,w:0},{x:150,z:8,w:3},{x:149,z:21},{x:149,z:56,w:2}],1.1,14.5,{carry:true,onWait:(t,p)=>{p.L.rotation.x=p.R.rotation.x=-1.2-Math.max(0,Math.sin(t*2))*.8;}});}
+// Kohanim arranging the wood on the maaracha
+actor('kohen',155,-2,23.5,156,5,(p,t)=>{p.L.rotation.x=p.R.rotation.x=-.4-(Math.sin(t*1.3)*.5+.5)*1.4;});
+{const p=actor('kohen',160,10,23.5,156,5,(p,t)=>{p.L.rotation.x=p.R.rotation.x=-.6-(Math.sin(t*1.1)*.5+.5)*1.2;});hold(p.R,mk(new THREE.CylinderGeometry(.05,.05,.9,6).rotateX(PI/2),0x6b4a2e),-.64,.1);}
+// Zerika at the north-east corner
+{const p=actor('kohen',166.5,-12.5,14.5,164,-10,(p,t)=>{const k=Math.max(0,Math.sin(t*1.6));p.R.rotation.x=-.6-k*1.1;p.L.rotation.x=-.2;});
+ const b=mk(new THREE.ConeGeometry(.1,.16,10),SILVER,1);b.rotation.x=PI;hold(p.R,b,-.68,.05);}
+// Kohanim washing at the Kiyor
+for(const [x,z] of [[124.2,14],[127,11.8],[129.8,15.5]])actor('kohen',x,z,14.5,127,15,(p,t)=>{const k=Math.sin(t*2)*.5+.5;p.L.rotation.x=-1.0-k*.3;p.R.rotation.x=-1.0-(1-k)*.3;p.body.position.y=-k*.02;});
+// Kohen Gadol walking between the Ulam and the Mizbeach
+walker(makePerson('kg'),[{x:131,z:-8},{x:121,z:-8,w:5},{x:113,z:-8,w:4},{x:131,z:-8,w:6}],.7,14.5);
+// Shechita of the tamid with semicha
+sheep(148,-24.5,14.5,0);
+actor('kohen',148,-22,14.5,148,-24.5,(p,t)=>{p.R.rotation.x=-.9+Math.sin(t*3)*.15;p.L.rotation.x=-.7;});
+actor('israel',148,-27.4,14.5,148,-24.5,(p,t)=>{p.L.rotation.x=p.R.rotation.x=-.95;});
+sheep(128,-52,14.5,1.2);sheep(130.5,-50,14.5,2.4);
+// trumpeters and Ben Arza (Tamid 7:3)
+for(const z of [42,46]){const p=actor('kohen',137,z,14.5,149,10,(p,t)=>{const k=(Math.sin(t*.7)>.3)?1:0;p.R.rotation.x=p.L.rotation.x=-1.55-k*.25;});hold(p.R,trumpet(),-.62,.05);}
+{const p=actor('levi',139,50,14.5,149,10,(p,t)=>{const k=Math.max(0,Math.sin(t*2.2));p.L.rotation.x=-1.3+k*.3;p.R.rotation.x=-1.3+k*.3;p.L.rotation.z=-.4+k*.35;p.R.rotation.z=.4-k*.35;});
+ for(const a of [p.L,p.R]){const c=mk(new THREE.CylinderGeometry(.13,.13,.015,14),BRONZE,1);c.rotation.z=PI/2;hold(a,c,-.66,.05);}}
+// Leviim on the Duchan with kinor and nevel
+for(let i=0;i<12;i++){const z=(i<6?-40+i*5.5:13+(i-6)*5.5);const big=i%4===1;
+ const p=actor('levi',175.5,z,16,160,z*.6,(p,t)=>{p.L.rotation.x=-1.0;p.R.rotation.x=-.9+Math.sin(t*7)*.12;p.R.rotation.z=Math.sin(t*3.5)*.15;});
+ hold(p.L,lyre(big),-.55,.2);}
+// Anshei Maamad in Ezrat Israel
+for(let i=0;i<10;i++)actor('israel',180+(i%2)*3,-28+i*6,13.5,150,-28+i*6);
+// Kohen preparing the Menorah and Kohen offering Ketoret (inside the Heichal)
+{const p=actor('kohen',64,2.6,20.5,64,6,(p,t)=>{p.R.rotation.x=-2.3+Math.sin(t*1.5)*.25;p.L.rotation.x=-.3;});hold(p.R,mk(new THREE.CylinderGeometry(.02,.02,.25,6),GOLD,1),-.66,.05);}
+actor('kohen',73.6,0,20.5,72,0,(p,t)=>{p.L.rotation.x=p.R.rotation.x=-1.15+Math.sin(t*.9)*.08;});
+// Leviim guarding the gates
+for(const [x,z,fx] of [[194,-7.5,220],[194,7.5,220],[334,-7.5,360],[334,7.5,360],[436,-8,400],[436,8,400]])actor('levi',x,z,x>330&&x<340?6:(x>400?0:13.5),fx,z);
+// women in Ezrat Nashim
+for(const [x,z] of [[250,-20],[256,-18],[270,25],[300,10],[245,40]])actor('woman',x,z,6,192,0);
+walker(makePerson('woman'),[{x:310,z:-10},{x:240,z:-10,w:4},{x:240,z:14},{x:310,z:14,w:3}],.8,6);
+// pilgrims on Har HaBayit
+const routes=[[{x:120,z:320},{x:120,z:200},{x:300,z:140,w:2},{x:380,z:0},{x:360,z:0,w:3}],[{x:280,z:320},{x:280,z:160},{x:100,z:130},{x:-35,z:120},{x:-35,z:-120,w:2}],
+ [{x:420,z:60},{x:370,z:30},{x:250,z:120,w:3},{x:420,z:150}],[{x:210,z:-168},{x:210,z:-130},{x:30,z:-125,w:2},{x:330,z:-120}],[{x:-55,z:0},{x:-38,z:0},{x:-38,z:150},{x:200,z:250,w:4}],[{x:60,z:200},{x:380,z:260},{x:400,z:100,w:2}]];
+for(let i=0;i<routes.length*2;i++){const r=routes[i%routes.length];const p=makePerson(i%3===0?'woman':'israel');walker(p,i>=routes.length?[...r].reverse():r,1+Math.random()*.4,0);}
+// a pilgrim bringing a lamb
+{const s=sheep(0,0,0);const p=makePerson('israel');const path=[{x:300,z:200},{x:358,z:100},{x:390,z:10},{x:300,z:200,w:2}];walker(p,path,.9,0);actors.push(()=>{s.position.set(p.g.position.x+Math.sin(p.g.rotation.y+.6)*.9,p.g.position.y,p.g.position.z+Math.cos(p.g.rotation.y+.6)*.9);s.rotation.y=p.g.rotation.y;});}
+
+// ---------- fire & smoke ----------
+const flameMat=new THREE.MeshBasicMaterial({color:0xff8a20,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false});
+const flameMat2=new THREE.MeshBasicMaterial({color:0xffd050,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false});
+const flames=[];
+function fire(x,y,z,n,size){for(let i=0;i<n;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.3*size,1.4*size,6),i%2?flameMat2:flameMat);f.position.set(x*A+rnd(-1,1)*size,y*A+.6*size,z*A+rnd(-1,1)*size);f.userData.p=Math.random()*9;f.userData.b=f.position.y;scene.add(f);flames.push(f);}}
+fire(156,24,5,10,1.6);fire(139.5,24,13.5,4,.7);fire(146,24,-4,3,.6);
+fire(72,22.55,0,2,.12);
+const lamps=[];for(const x of [-.48,-.32,-.16,0,.16,.32,.48]){const f=new THREE.Mesh(new THREE.ConeGeometry(.018,.07,6),flameMat2);f.position.set(64*A+x,HF+1.52,6*A);f.userData.p=Math.random()*9;f.userData.b=f.position.y;scene.add(f);flames.push(f);}
+for(const [x,z] of [[232,-30],[232,30],[290,-30],[290,30]])fire(x,57,z,3,.8);
+const fl=new THREE.PointLight(0xffa040,30,40,1.5);fl.position.set(156*A,27*A,5*A);scene.add(fl);
+const ml=new THREE.PointLight(0xffc070,6,14,1.5);ml.position.set(66*A,HF+2.2,0);scene.add(ml);
+const smokeTex=canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'rgba(235,235,235,.9)');r.addColorStop(1,'rgba(235,235,235,0)');g.fillStyle=r;g.fillRect(0,0,64,64);},false);
+const smokes=[];
+function smoke(x,y,z,n,h,size,color=0xcfcfcf){for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color,transparent:true,depthWrite:false,opacity:.5}));s.userData={x:x*A,y:y*A,z:z*A,h,size,a:i/n};scene.add(s);smokes.push(s);}}
+smoke(156,25,5,26,55,3.5);smoke(72,22.6,0,8,4,.35,0xeeeeee);
+
+// ---------- labels & info ----------
+const labels=[];
+function label(t,he,d,x,y,z,s=1,range=45){const c=document.createElement('canvas');c.width=1024;c.height=200;const g=c.getContext('2d');
+ g.fillStyle='rgba(30,24,15,0.78)';g.beginPath();g.roundRect(6,6,1012,188,40);g.fill();g.strokeStyle='rgba(240,192,96,.95)';g.lineWidth=5;g.stroke();
+ g.textAlign='center';let fs=66;g.font=`600 ${fs}px Georgia,serif`;while(g.measureText(t).width>960&&fs>30){fs-=4;g.font=`600 ${fs}px Georgia,serif`;}g.fillStyle='#fff7e6';g.fillText(t,512,88);
+ g.fillStyle='#f0c060';g.font='58px "Frank Ruhl Libre","Times New Roman",serif';g.fillText(he,512,165);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false}));
+ sp.scale.set(2.6*s,.51*s,1);sp.position.set(x*A,y*A,z*A);sp.renderOrder=10;scene.add(sp);labels.push({sp,t,he,d,range:range*Math.max(1,s)});}
+const INFO=[
+['Har HaBayit','הר הבית','Explanada de 500 × 500 amot (Midot 2:1). El espacio libre mayor estaba al sur, luego al este, luego al norte, y el menor al oeste. Rodeada de pórticos con columnatas (stav), donde se reunía el pueblo.',200,40,230,5,900],
+['Shaar Shushan','שער שושן','Puerta oriental del Har HaBayit. Tenía grabada la imagen de Shushan HaBirá (Midot 1:3). La muralla del este era más baja para que el kohen que quemaba la Pará Adumá en el Har HaZeitim viera la entrada del Heijal.',446,34,0,2,200],
+['Shaarei Julda','שערי חולדה','Las dos puertas del sur, la entrada y salida principal del pueblo (Midot 1:3). Se entraba por la derecha y se salía por la izquierda, salvo el que estaba de duelo, que caminaba al revés (Midot 2:2).',200,26,322,2,250],
+['Shaar Kiponus','שער קיפונוס','Puerta del oeste del Har HaBayit (Midot 1:3).',-56,26,0,1.6,150],
+['Shaar Tadi','שער טדי','Puerta del norte. Según la Mishná no se usaba normalmente; por ella salía el kohen que se volvía impuro (Midot 1:3, Tamid 1:1).',210,26,-168,1.6,150],
+['Soreg','סורג','Cerca de enrejado de 10 tefajim de alto (Midot 2:3). Más allá no podían entrar los no judíos ni quien estaba impuro por un muerto. Los reyes griegos le abrieron 13 brechas; al repararlas se instituyeron 13 reverencias.',357,5,30,1.2,70],
+['Jeil','חיל','Franja de 10 amot entre el Soreg y la muralla, a la que se subía por 12 escalones de media amá cada uno (Midot 2:3).',342,10,-40,1.2,70],
+['Ezrat Nashim','עזרת נשים','Patio de 135 × 135 amot (Midot 2:5). Aquí se celebraba la Simjat Beit HaShoevá en Sucot; se construyó un balcón (guezuztra) para que las mujeres miraran desde arriba y los hombres abajo.',300,26,0,2.4,200],
+['Menorot de Simjat Beit HaShoevá','מנורות של זהב','Cuatro candelabros de oro de 50 amot con cuatro cuencos cada uno, encendidos sólo en Sucot con mechas hechas de las vestiduras gastadas de los kohanim. "Quien no vio la Simjat Beit HaShoevá no vio alegría en su vida" (Sucá 5:1-3).',232,60,-30,1.2,120],
+['Lishkat HaNezirim','לשכת הנזירים','Cámara del sureste: allí los nezirim cocinaban sus shlamim y se afeitaban el cabello, que echaban bajo la olla (Midot 2:5).',307,22,47,1.2],
+['Lishkat HaEtzim','לשכת העצים','Cámara del noreste: los kohanim con defectos físicos revisaban la leña, quitando la que tenía gusanos (Midot 2:5).',307,22,-47,1.2],
+['Lishkat HaMetzoraim','לשכת המצורעים','Cámara del noroeste: allí se sumergían los metzoraim en el día de su purificación (Midot 2:5).',212,22,-47,1.2],
+['Lishkat HaShemanim','לשכת השמנים','Cámara del suroeste: aquí se guardaban el aceite y el vino para las menajot y los nesajim (Midot 2:5).',212,22,47,1.2],
+['Shofarot','שופרות','Trece cajas de donación en forma de shofar, cada una con su destino escrito: shekalim, leña, levoná, oro para el kaporet, nedavá, etc. (Shekalim 6:5).',260,12,64,1.1],
+['Quince escalones','ט״ו מעלות','Quince escalones semicirculares de media amá, como los 15 Shir HaMaalot de Tehilim. Sobre ellos los Leviim tocaban y cantaban en Sucot (Midot 2:5, Sucá 5:4).',202,17,-12,1.2],
+['Shaar Nikanor','שער ניקנור','Puerta de bronce entre la Ezrat Nashim y la Azará. Sus puertas se salvaron milagrosamente en el mar al traerlas de Alejandría (Yomá 38a). Aquí se presentaban las parturientas, los metzoraim y la sotá.',190,38,0,1.8,120],
+['Ezrat Israel','עזרת ישראל','Franja de 11 amot donde estaban los israelim, incluidos los Anshei Maamad, representantes de todo el pueblo durante el korbán tamid (Midot 2:6, Taanit 4:2).',183,20,-38,1.3],
+['Duján','דוכן','Plataforma de tres escalones de media amá entre la Ezrat Israel y la Ezrat Kohanim. Desde aquí los Leviim cantaban el Shir shel Yom con kinor, nevel y metziltayim (Midot 2:6, Arajin 2:3-6).',175.5,22,-25,1.3],
+['Ezrat Kohanim','עזרת כהנים','Franja de 11 amot, una amá más alta que la Ezrat Israel (Midot 2:6).',170,19,30,1.2],
+['Mizbeaj HaOlá','מזבח העולה','32 × 32 amot de base y 10 de alto, de piedras enteras no tocadas por hierro, blanqueado dos veces al año. Yesod de 1 amá, Sovev a las 6 amot y karnot en las esquinas (Midot 3:1-4).',149,33,5,2.4,250],
+['Karnot','קרנות','Cuernos de 1 × 1 amá en las cuatro esquinas del mizbeaj, donde se ponía la sangre del jatat.',163,27,-10,1],
+['Jut HaSikra','חוט הסיקרא','Línea roja a media altura del mizbeaj: la sangre de arriba (jatat) se ponía sobre ella y la de abajo (olá, shlamim, asham) debajo (Midot 3:1).',165,20,22,1],
+['Maarajá','מערכה גדולה','Sobre el mizbeaj ardían tres fuegos: la maarajá grande para los korbanot, la segunda para las brasas de la ketoret y la de kiyum haesh (Yomá 4:6). El humo subía recto como una columna y el viento no lo movía (Avot 5:5).',156,30,5,1.2],
+['Tapúaj','תפוח','Montículo de ceniza en el centro del mizbeaj; a veces llegaba a 300 kor (Tamid 2:2).',148,27,-2,1],
+['Kevesh','כבש','Rampa de 32 amot al sur del mizbeaj. No tenía escalones, para no subir con pasos largos (Shemot 20:23). Los kohanim subían por la derecha y bajaban por la izquierda.',149,22,40,1.4],
+['Mesas de mármol y de plata','שלחנות','Al oeste del kevesh había dos mesas: una de mármol para los miembros del korbán y otra de plata para los utensilios de servicio (Shekalim 6:4).',137.5,20,34,1],
+['Kiyor','כיור','Lavabo de cobre donde los kohanim se lavaban manos y pies antes del servicio. Ben Katin le hizo 12 grifos y el Mujni, una rueda para sumergirlo y que el agua no se descalificara de noche (Yomá 3:10).',127,23,15,1.2],
+['Beit HaMitbajayim','בית המטבחיים','Al norte del mizbeaj: 24 anillos en el suelo para sujetar a los animales, 8 columnas bajas con vigas de cedro y ganchos de hierro, y 8 mesas de mármol para lavar las entrañas (Midot 3:5).',150,24,-36,1.6,90],
+['Korbán Tamid','קרבן תמיד','Cordero de un año ofrecido cada mañana y cada tarde. Antes de la shejitá se revisaba a la luz y se le daba de beber de un vaso de oro (Tamid 3:4).',148,18,-24.5,1],
+['Ulam','אולם','Pórtico de 100 amot de alto y 100 de ancho, con una entrada de 40 × 20 amot sin puertas. Sobre ella había cinco vigas de roble, cada una una amá más larga que la anterior (Midot 3:7).',111,70,-30,2.6,250],
+['Gefen shel Zahav','גפן של זהב','Vid de oro sobre la entrada del Heijal. Quien donaba una hoja, una uva o un racimo de oro lo colgaba en ella (Midot 3:8).',96,47,0,1.2],
+['Escalones del Ulam','מעלות האולם','Doce escalones de media amá entre el mizbeaj y el Ulam (Midot 3:6).',117,19,-20,1],
+['Mesas del Ulam','שלחנות האולם','Una de mármol y otra de oro: sobre la de mármol se ponía el lejem hapanim al entrar y sobre la de oro el viejo al salir, porque "se sube en santidad y no se baja" (Menajot 11:7).',98,25,-15.5,.9,25],
+['Heijal','היכל','40 amot de largo, 20 de ancho y 40 de alto, todo recubierto de oro salvo detrás de las puertas (Midot 4:1). La entrada medía 20 × 10 amot y tenía puertas plegables de oro.',80,50,0,1.8,90],
+['Menorá','מנורה','De oro puro, 18 tefajim de alto, en el lado sur. Cada mañana se limpiaban y preparaban las lámparas (hatavat haneirot) y por la tarde se encendían. Delante había una piedra con tres escalones (Tamid 3:9). Hay discusión sobre si los brazos eran curvos o rectos.',64,25,6,.6,15],
+['Shuljan','שלחן','En el lado norte: 12 panes (lejem hapanim) en dos pilas de seis, con dos cucharas de levoná. Se cambiaban cada Shabat (Menajot 11).',64,25,-6,.6,15],
+['Mizbeaj HaZahav','מזבח הזהב','Altar de la ketoret: 1 × 1 amá y 2 de alto, recubierto de oro. La ketoret se ofrecía mañana y tarde.',72,25.5,0,.6,15],
+['Parojet','פרוכת','En el Segundo Templo había dos parojot con una amá entre ellas (amá traksin). Estaban tejidas de tejelet, argamán, tolaat shani y shesh (Yomá 5:1, Shekalim 8:5).',50,46,0,1,30],
+['Kodesh HaKodashim','קדש הקדשים','20 × 20 amot. En el Segundo Templo el Arón ya no estaba; sólo la Even HaShetiyá, que sobresalía tres dedos del suelo. Sólo el Kohen Gadol entraba, en Yom Kipur (Yomá 5:2).',38,52,0,1.2,40],
+['Kalei Orev','כלה עורב','Púas de oro en el techo para que no se posaran los pájaros (Midot 4:6).',100,126,40,1.4,200],
+['Lishkat HaGazit','לשכת הגזית','Aquí sesionaba el Sanhedrín Gadol de 71 sabios. Estaba mitad en el área sagrada y mitad fuera (Yomá 25a, Midot 5:4).',171,38,67,1.4,90],
+['Lishkat HaGolá','לשכת הגולה','Con un pozo y una rueda que abastecían de agua a toda la Azará (Midot 5:4).',147,36,63,1.2],
+['Lishkat HaEtz','לשכת העץ','Una de las tres cámaras del lado sur de la Azará (Midot 5:4).',70,36,63,1.2],
+['Lishkat HaMélaj','לשכת המלח','Aquí se guardaba la sal que se ponía en todo korbán (Midot 5:3).',160,36,-63,1.1],
+['Lishkat HaParvá','לשכת הפרוה','Aquí se salaban las pieles de los korbanot; sobre ella estaba la mikve del Kohen Gadol para Yom Kipur (Midot 5:3).',148,36,-63,1.1],
+['Lishkat HaMedijín','לשכת המדיחין','Aquí se lavaban las entrañas de los korbanot (Midot 5:3).',136,36,-63,1.1],
+['Beit HaMoked','בית המוקד','Sala abovedada con un fuego permanente donde dormían los kohanim de guardia. Las llaves de la Azará se guardaban bajo una losa del piso (Tamid 1:1, Midot 1:8).',111,50,-72,1.4,90],
+['Shaar HaMayim','שער המים','Puerta sur de la Azará; por ella entraba el agua del nisuj hamayim en Sucot (Midot 2:6).',125,37,70,1],
+['Shaar HaBejorot','שער הבכורות','Puerta sur de la Azará (Midot 1:4).',95,37,70,1],
+['Shaar HaDélek','שער הדלק','Puerta sur de la Azará (Midot 1:4).',40,37,70,1],
+['Shaar HaNitzotz','שער הניצוץ','Puerta norte de la Azará, con una guardia de kohanim arriba y de leviim abajo (Midot 1:5).',40,37,-70,1],
+['Shaar HaKorbán','שער הקרבן','Puerta norte de la Azará, por donde entraban los korbanot de kodshei kodashim (Midot 1:5).',95,37,-70,1],
+['Kohen Gadol','כהן גדול','Ocho vestiduras: ketonet, mijnasáyim, avnet, mitznefet, meil de tejelet con campanas de oro y granadas en el borde, efod, joshen con las 12 piedras de las tribus, y tzitz de oro con "Kodesh LaHashem".',120,20,-8,.8,25],
+['Kohanim','כהנים','Cuatro vestiduras de lino blanco: ketonet, mijnasáyim, avnet (cinturón de tejelet, argamán y tolaat shani) y migbaat. Servían descalzos sobre el piso de la Azará.',152,27,-8,.9,40],
+['Leviim en el duján','לויים','Los Leviim cantaban el Shir shel Yom con instrumentos: mínimo 2 nevalim, 9 kinorot y un par de metziltayim (Arajin 2:3-5).',175.5,23,20,1,40],
+['Jatzotzrot','חצוצרות','Dos kohanim con trompetas de plata tocaban tekiá, teruá, tekiá. Ben Arzá tocaba el címbalo y los Leviim empezaban a cantar (Tamid 7:3).',137,22,44,.9,30],
+['Avodat HaKiyor','קידוש ידיים ורגלים','Los kohanim santificaban manos y pies juntos, la mano derecha sobre el pie derecho (Zevajim 19b).',127,22,10,.8,25],
+['Hatavat HaNeirot','הטבת הנרות','Un kohen limpia y prepara las lámparas de la Menorá por la mañana (Tamid 3:9).',64,24,2.6,.5,12],
+['Har HaZeitim','הר הזיתים','Al este del Monte. Desde él, a través de todas las puertas alineadas, se veía la entrada del Heijal (Midot 2:4).',1900,250,160,30,4000],
+];
+for(const i of INFO)label(...i);
+const infoEl=document.getElementById('info');
+function showInfo(l){document.getElementById('iT').textContent=l.t;document.getElementById('iH').textContent=l.he;document.getElementById('iD').textContent=l.d;infoEl.hidden=false;if(renderer.xr.isPresenting)vrPanel(l.t,l.he,l.d);}
+document.getElementById('infoX').onclick=()=>infoEl.hidden=true;
+let labelsOn=true;
+function toggleLabels(){labelsOn=!labelsOn;document.getElementById('bLabels').textContent='Etiquetas: '+(labelsOn?'sí':'no');}
+function pickLabel(o,d){let best=null,bs=1;const v=new THREE.Vector3();
+ for(const l of labels){if(!l.sp.visible)continue;v.copy(l.sp.position).sub(o);const dist=v.length();v.normalize();const ang=Math.acos(Math.min(1,v.dot(d)));const th=Math.max(.02,l.sp.scale.x*.45/dist);const s=ang/th;if(s<bs){bs=s;best=l;}}
+ return best;}
+
+// VR info panel
+const vrCan=document.createElement('canvas');vrCan.width=1024;vrCan.height=640;const vrTex=new THREE.CanvasTexture(vrCan);vrTex.colorSpace=THREE.SRGBColorSpace;
+const vrMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.75),new THREE.MeshBasicMaterial({map:vrTex,transparent:true,depthTest:false,fog:false}));vrMesh.renderOrder=20;vrMesh.visible=false;scene.add(vrMesh);let vrTimer=0;
+function vrPanel(t,he,d){const g=vrCan.getContext('2d');g.clearRect(0,0,1024,640);g.fillStyle='rgba(26,22,15,.93)';g.beginPath();g.roundRect(4,4,1016,632,36);g.fill();g.strokeStyle='#f0c060';g.lineWidth=5;g.stroke();
+ g.fillStyle='#f0c060';g.font='600 60px Georgia,serif';g.fillText(t,40,90);g.fillStyle='#fff7e6';g.font='52px "Times New Roman",serif';g.textAlign='right';g.fillText(he,984,90);g.textAlign='left';
+ g.font='36px Georgia,serif';g.fillStyle='#f6eedc';const words=d.split(' ');let line='',y=160;for(const w of words){const tt=line+w+' ';if(g.measureText(tt).width>940){g.fillText(line,40,y);line=w+' ';y+=46;}else line=tt;}g.fillText(line,40,y);
+ vrTex.needsUpdate=true;const p=new THREE.Vector3(),q=new THREE.Quaternion();camera.getWorldPosition(p);camera.getWorldQuaternion(q);const f=new THREE.Vector3(0,0,-1).applyQuaternion(q);f.y=0;f.normalize();
+ vrMesh.position.copy(p).addScaledVector(f,1.4);vrMesh.position.y=p.y-.15;vrMesh.lookAt(p.x,vrMesh.position.y,p.z);vrMesh.visible=true;vrTimer=30;}
+
+// ---------- viewpoints ----------
+const VIEWS=[
+['Vista aérea',700,170,90,120,20,0,true],['Shaar Shushan',430,0,0,300,8,0],['Explanada sur',200,0,210,110,30,0],['Ezrat Nashim',305,6,0,190,25,0],
+['Shaar Nikanor',214,6,0,170,25,0],['Ezrat Israel',184,13.5,22,150,20,10],['Duján de los Leviim',181,13.5,-30,175,17,-20],['Junto al Mizbeaj',165,14.5,48,149,22,8],
+['Sobre el Mizbeaj',161,23.5,16,150,25,4],['Beit HaMitbajayim',168,14.5,-30,140,17,-30],['Kiyor y Ulam',133,14.5,-6,105,45,0],['Dentro del Ulam',104,20.5,-6,94,42,0],
+['Dentro del Heijal',86,20.5,0,60,24,0],['Frente a la Parojet',53,20.5,0,40,40,0]];
+let vi=0,fly=false;
+const vbox=document.getElementById('views');VIEWS.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>goView(i);vbox.appendChild(b);});
+let pitch=0;
+function setFly(v){fly=v;document.getElementById('bFly').textContent='Volar: '+(fly?'sí':'no');}
+function goView(i){vi=(i+VIEWS.length)%VIEWS.length;const [n,x,y,z,lx,ly,lz,f]=VIEWS[vi];setFly(!!f);
+ const dx=lx-x,dz=lz-z,dy=(ly-y)*A-1.6;rig.rotation.y=Math.atan2(-dx,-dz);rig.position.set(x*A,y*A,z*A);
+ pitch=Math.atan2(dy,Math.hypot(dx,dz)*A);if(!renderer.xr.isPresenting)camera.rotation.set(pitch,0,0);
+ else{const c=camera.position,o=new THREE.Vector3(c.x,0,c.z).applyAxisAngle(new THREE.Vector3(0,1,0),rig.rotation.y);rig.position.sub(o);}
+ showToast(n);}
+document.getElementById('bLabels').onclick=toggleLabels;document.getElementById('bFly').onclick=()=>setFly(!fly);
+function showToast(n){if(renderer.xr.isPresenting){const l=labels.find(l=>l.t===n);vrPanel(n,'',l?l.d:'');vrTimer=4;}}
+
+// ---------- input ----------
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyN')goView(vi+1);if(e.code==='KeyP')goView(vi-1);if(e.code==='KeyL')toggleLabels();if(e.code==='KeyF')setFly(!fly);});
+addEventListener('keyup',e=>keys[e.code]=false);
+let drag=null;const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0};});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;rig.rotation.y-=dx*.004;pitch=Math.max(-1.4,Math.min(1.4,pitch-dy*.004));camera.rotation.set(pitch,0,0);});
+addEventListener('pointerup',e=>{if(drag&&drag.moved<6){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);const l=pickLabel(r.ray.origin,r.ray.direction);if(l)showInfo(l);}drag=null;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+// XR controllers
+const ctrls={};
+for(let i=0;i<2;i++){const c=renderer.xr.getController(i);rig.add(c);
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-6)]),new THREE.LineBasicMaterial({color:0xf0c060,transparent:true,opacity:.7}));c.add(line);
+ const h=new THREE.Mesh(new THREE.BoxGeometry(.04,.03,.12),new THREE.MeshLambertMaterial({color:0x5a4828}));c.add(h);
+ c.addEventListener('connected',e=>{c.userData.hand=e.data.handedness;ctrls[e.data.handedness]=c;});}
+renderer.xr.addEventListener('sessionstart',()=>{camera.position.set(0,0,0);camera.rotation.set(0,0,0);setTimeout(()=>vrPanel('Bienvenido','ברוכים הבאים','Joystick izquierdo: caminar (grip = correr). Joystick derecho: girar. Gatillo: apunta a una etiqueta para leerla. A / X: lugar siguiente / anterior. B: etiquetas. Y: volar (joystick derecho sube y baja).'),500);});
+renderer.xr.addEventListener('sessionend',()=>{camera.position.set(0,1.65,0);camera.rotation.set(pitch,0,0);vrMesh.visible=false;});
+const prev={};let turnLatch=false;const xin={x:0,z:0,run:false,up:0};
+function xrInput(){const s=renderer.xr.getSession();xin.x=xin.z=xin.up=0;xin.run=false;if(!s)return;
+ for(const src of s.inputSources){const gp=src.gamepad;if(!gp)continue;const h=src.handedness,ax=gp.axes[2]||0,ay=gp.axes[3]||0;
+  const pr=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);const edge=i=>{const k=h+i,p=pr(i),e=p&&!prev[k];prev[k]=p;return e;};
+  if(edge(0)){const c=ctrls[h];if(c){const o=new THREE.Vector3(),q=new THREE.Quaternion();c.getWorldPosition(o);c.getWorldQuaternion(q);const l=pickLabel(o,new THREE.Vector3(0,0,-1).applyQuaternion(q));if(l)showInfo(l);else vrMesh.visible=false;}}
+  if(h==='left'){xin.x=Math.abs(ax)>.15?ax:0;xin.z=Math.abs(ay)>.15?ay:0;xin.run=pr(1);if(edge(4))goView(vi-1);if(edge(5))setFly(!fly);}
+  else{if(Math.abs(ax)>.7&&!turnLatch){turnLatch=true;snap(ax>0?-PI/6:PI/6);}else if(Math.abs(ax)<.3)turnLatch=false;
+   if(fly)xin.up=Math.abs(ay)>.2?-ay:0;if(pr(1))xin.run=true;if(edge(4))goView(vi+1);if(edge(5))toggleLabels();}}}
+function snap(a){const p=new THREE.Vector3();camera.getWorldPosition(p);const o=new THREE.Vector3(rig.position.x-p.x,0,rig.position.z-p.z).applyAxisAngle(new THREE.Vector3(0,1,0),a);rig.position.x=p.x+o.x;rig.position.z=p.z+o.z;rig.rotation.y+=a;}
+
+// ---------- movement ----------
+const fwd=new THREE.Vector3(),hp=new THREE.Vector3();
+function move(dt){let mx=xin.x,mz=xin.z,up=xin.up,run=xin.run||keys.ShiftLeft||keys.ShiftRight;
+ if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;if(keys.KeyA||keys.ArrowLeft)mx-=1;if(keys.KeyD||keys.ArrowRight)mx+=1;if(keys.Space)up+=1;if(keys.KeyC)up-=1;
+ const sp=(fly?12:3)*(run?3:1);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();const rx=-fwd.z,rz=fwd.x;
+ const vx=(fwd.x*-mz+rx*mx)*sp*dt,vz=(fwd.z*-mz+rz*mx)*sp*dt;camera.getWorldPosition(hp);
+ if(fly){rig.position.x+=vx;rig.position.z+=vz;rig.position.y+=up*sp*dt;return;}
+ const feet=rig.position.y;let hx=hp.x,hz=hp.z;
+ if(vx&&!blocked(hx+vx,hz,feet)){rig.position.x+=vx;hx+=vx;}if(vz&&!blocked(hx,hz+vz,feet)){rig.position.z+=vz;hz+=vz;}
+ const f=floorAt(hx,hz,feet);if(f>-1e8){if(f>=feet)rig.position.y=f;else rig.position.y=Math.max(f,feet-Math.max(4,(feet-f)*6)*dt);}}
+
+// ---------- loop ----------
+const clock=new THREE.Clock();let lt=0;const tmp=new THREE.Vector3();
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ xrInput();move(dt);sky.position.copy(rig.position);
+ for(const a of actors)a(t,dt);
+ for(const f of flames){const k=Math.sin(t*13+f.userData.p)*.5+.5;f.scale.set(1-.2*k,.75+.5*k,1-.2*k);f.position.y=f.userData.b+k*.05;}
+ fl.intensity=26+Math.sin(t*11)*4;
+ for(const s of smokes){const u=s.userData;u.a=(u.a+dt/12)%1;s.position.set(u.x,u.y+u.a*u.h,u.z);const sz=u.size*(.6+u.a*1.6);s.scale.set(sz,sz,1);s.material.opacity=.55*(1-u.a)*Math.min(1,u.a*8);}
+ if(t-lt>.2){lt=t;camera.getWorldPosition(tmp);for(const l of labels){const d=l.sp.position.distanceTo(tmp);l.sp.visible=labelsOn&&d<l.range&&d>.8;}}
+ if(vrMesh.visible){vrTimer-=dt;if(vrTimer<=0)vrMesh.visible=false;}
+ renderer.render(scene,camera);});
+goView(1);
+document.getElementById('load').remove();
+}
+</script>
+</body>
+</html>
