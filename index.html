@@ -579,12 +579,13 @@ renderer.xr.addEventListener('sessionstart',()=>{camera.position.set(0,0,0);came
 renderer.xr.addEventListener('sessionend',()=>{camera.position.set(0,1.65,0);camera.rotation.set(pitch,0,0);vrMesh.visible=false;});
 const prev={};let turnLatch=false;const xin={x:0,z:0,run:false,up:0};
 function xrInput(){const s=renderer.xr.getSession();xin.x=xin.z=xin.up=0;xin.run=false;if(!s)return;
- for(const src of s.inputSources){const gp=src.gamepad;if(!gp)continue;const h=src.handedness,ax=gp.axes[2]||0,ay=gp.axes[3]||0;
+ for(const src of s.inputSources){const gp=src.gamepad;if(!gp)continue;const h=src.handedness,a=gp.axes||[];
+  const a0=a[0]||0,a1=a[1]||0,a2=a[2]||0,a3=a[3]||0;const useHi=Math.abs(a2)+Math.abs(a3)>=Math.abs(a0)+Math.abs(a1);const ax=useHi?a2:a0,ay=useHi?a3:a1;
   const pr=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);const edge=i=>{const k=h+i,p=pr(i),e=p&&!prev[k];prev[k]=p;return e;};
   if(edge(0)){const c=ctrls[h];if(c){const o=new THREE.Vector3(),q=new THREE.Quaternion();c.getWorldPosition(o);c.getWorldQuaternion(q);const l=pickLabel(o,new THREE.Vector3(0,0,-1).applyQuaternion(q));if(l)showInfo(l);else vrMesh.visible=false;}}
   if(h==='left'){xin.x=Math.abs(ax)>.15?ax:0;xin.z=Math.abs(ay)>.15?ay:0;xin.run=pr(1);if(edge(4))goView(vi-1);if(edge(5))setFly(!fly);}
   else{if(Math.abs(ax)>.7&&!turnLatch){turnLatch=true;snap(ax>0?-PI/6:PI/6);}else if(Math.abs(ax)<.3)turnLatch=false;
-   if(fly)xin.up=Math.abs(ay)>.2?-ay:0;if(pr(1))xin.run=true;if(edge(4))goView(vi+1);if(edge(5))toggleLabels();}}}
+   if(fly)xin.up=Math.abs(ay)>.2?-ay:0;else if(Math.abs(ay)>.2&&Math.abs(ay)>Math.abs(ax)&&!xin.z)xin.z=ay;if(pr(1))xin.run=true;if(edge(4))goView(vi+1);if(edge(5))toggleLabels();}}}
 function snap(a){const p=new THREE.Vector3();camera.getWorldPosition(p);const o=new THREE.Vector3(rig.position.x-p.x,0,rig.position.z-p.z).applyAxisAngle(new THREE.Vector3(0,1,0),a);rig.position.x=p.x+o.x;rig.position.z=p.z+o.z;rig.rotation.y+=a;}
 
 // ---------- movement ----------
