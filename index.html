@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beit HaMikdash VR</title>
-<meta name="claude:search" content="Modelo 3D recorrible del Segundo Beit HaMikdash para realidad virtual (Meta Quest, WebXR) y escritorio. Se camina por el Har HaBayit, la Ezrat Nashim, la Azará, el Mizbeaj, el Ulam y el Heijal, con kohanim haciendo la avodá, leviim cantando y etiquetas que explican cada elemento. Estilo de maqueta arquitectónica en piedra de Jerusalén y oro bajo un cielo de día.">
+<meta name="claude:search" content="Modelo 3D recorrible del Segundo Beit HaMikdash para realidad virtual (Meta Quest, WebXR) y escritorio. Se camina por el Har HaBayit, la Ezrat Nashim, la AzarÃ¡, el Mizbeaj, el Ulam y el Heijal, con kohanim haciendo la avodÃ¡, leviim cantando y etiquetas que explican cada elemento. Estilo de maqueta arquitectÃ³nica en piedra de JerusalÃ©n y oro bajo un cielo de dÃ­a.">
 <style>
 /* VOICE: reverente, sobrio, como una maqueta de museo
    IDEA: la maqueta de piedra y oro que se recorre por dentro
    PICTURE: el propio mundo 3D a pantalla completa
-   COLOUR and TYPE: piedra de Jerusalén, oro, tejelet; Frank Ruhl Libre / Georgia
+   COLOUR and TYPE: piedra de JerusalÃ©n, oro, tejelet; Frank Ruhl Libre / Georgia
    LAYOUT: lienzo completo, panel de control discreto arriba a la izquierda, ficha informativa abajo */
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -39,20 +39,20 @@ kbd{background:#3a3020;border:1px solid #7a6334;border-radius:4px;padding:0 4px;
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="load">Construyendo el Beit HaMikdash…<br><small style="color:#e6dcc6">בית המקדש</small></div>
+<div id="load">Construyendo el Beit HaMikdashâ€¦<br><small style="color:#e6dcc6">×‘×™×ª ×”×ž×§×“×©</small></div>
 <div id="hud">
   <h1>Beit HaMikdash</h1>
-  <div class="he">בית המקדש השני</div>
-  <p>Escala real: 1 amá ≈ 50 cm. Medidas según la Mishná, Masejet Midot.</p>
-  <div class="row"><button id="bLabels">Etiquetas: sí</button><button id="bFly">Volar: no</button></div>
+  <div class="he">×‘×™×ª ×”×ž×§×“×© ×”×©× ×™</div>
+  <p>Escala real: 1 amÃ¡ â‰ˆ 50 cm. Medidas segÃºn la MishnÃ¡, Masejet Midot.</p>
+  <div class="row"><button id="bLabels">Etiquetas: sÃ­</button><button id="bFly">Volar: no</button></div>
   <details open><summary>Ir a un lugar</summary><div id="views"></div></details>
   <details><summary>Controles</summary>
-    <p><b>Meta Quest:</b> joystick izq. = caminar (grip izq. = correr) · joystick der. = girar (en vuelo: subir/bajar) · gatillo = info de lo que apuntas · <kbd>A</kbd>/<kbd>X</kbd> = lugar siguiente/anterior · <kbd>B</kbd> = etiquetas · <kbd>Y</kbd> = volar.</p>
-    <p><b>Computadora:</b> <kbd>W A S D</kbd> caminar · arrastrar el ratón = mirar · <kbd>Shift</kbd> correr · <kbd>F</kbd> volar (<kbd>Espacio</kbd>/<kbd>C</kbd> subir/bajar) · <kbd>N</kbd>/<kbd>P</kbd> lugares · <kbd>L</kbd> etiquetas · clic en una etiqueta = info.</p>
+    <p><b>Meta Quest:</b> joystick izq. = caminar (grip izq. = correr) Â· joystick der. = girar suave (en vuelo: subir/bajar) Â· gatillo = info de lo que apuntas Â· <kbd>A</kbd>/<kbd>X</kbd> = lugar siguiente/anterior Â· <kbd>B</kbd> = etiquetas Â· <kbd>Y</kbd> = volar.</p>
+    <p><b>Computadora:</b> <kbd>W A S D</kbd> caminar Â· arrastrar el ratÃ³n = mirar Â· <kbd>Shift</kbd> correr Â· <kbd>F</kbd> volar (<kbd>Espacio</kbd>/<kbd>C</kbd> subir/bajar) Â· <kbd>N</kbd>/<kbd>P</kbd> lugares Â· <kbd>L</kbd> etiquetas Â· clic en una etiqueta = info.</p>
   </details>
 </div>
-<div id="hint">Haz clic en cualquier etiqueta para leer su explicación.</div>
-<div id="info" hidden><button id="infoX" aria-label="Cerrar">×</button><h2 id="iT"></h2><div class="he" id="iH"></div><p id="iD"></p></div>
+<div id="hint">Haz clic en cualquier etiqueta para leer su explicaciÃ³n.</div>
+<div id="info" hidden><button id="infoX" aria-label="Cerrar">Ã—</button><h2 id="iT"></h2><div class="he" id="iH"></div><p id="iD"></p></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -67,6 +67,8 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.95;
 renderer.xr.enabled=true; renderer.xr.setReferenceSpaceType('local-floor');
+renderer.xr.setFramebufferScaleFactor(0.85); renderer.xr.setFoveation(1);
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const d=document.createElement('div');d.id='load';d.innerHTML='El visor se quedÃ³ sin memoria.<br><button onclick="location.reload()" style="margin-top:14px;font:18px Georgia;padding:10px 18px">Recargar</button>';document.body.appendChild(d);});
 document.body.appendChild(renderer.domElement);
 document.body.appendChild(VRButton.createButton(renderer));
 const scene=new THREE.Scene();
@@ -448,8 +450,6 @@ fire(156,24,5,10,1.6);fire(139.5,24,13.5,4,.7);fire(146,24,-4,3,.6);
 fire(72,22.55,0,2,.12);
 const lamps=[];for(const x of [-.48,-.32,-.16,0,.16,.32,.48]){const f=new THREE.Mesh(new THREE.ConeGeometry(.018,.07,6),flameMat2);f.position.set(64*A+x,HF+1.52,6*A);f.userData.p=Math.random()*9;f.userData.b=f.position.y;scene.add(f);flames.push(f);}
 for(const [x,z] of [[232,-30],[232,30],[290,-30],[290,30]])fire(x,57,z,3,.8);
-const fl=new THREE.PointLight(0xffa040,30,40,1.5);fl.position.set(156*A,27*A,5*A);scene.add(fl);
-const ml=new THREE.PointLight(0xffc070,6,14,1.5);ml.position.set(66*A,HF+2.2,0);scene.add(ml);
 const smokeTex=canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'rgba(235,235,235,.9)');r.addColorStop(1,'rgba(235,235,235,0)');g.fillStyle=r;g.fillRect(0,0,64,64);},false);
 const smokes=[];
 function smoke(x,y,z,n,h,size,color=0xcfcfcf){for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color,transparent:true,depthWrite:false,opacity:.5}));s.userData={x:x*A,y:y*A,z:z*A,h,size,a:i/n};scene.add(s);smokes.push(s);}}
@@ -457,79 +457,79 @@ smoke(156,25,5,26,55,3.5);smoke(72,22.6,0,8,4,.35,0xeeeeee);
 
 // ---------- labels & info ----------
 const labels=[];
-function label(t,he,d,x,y,z,s=1,range=45){const c=document.createElement('canvas');c.width=1024;c.height=200;const g=c.getContext('2d');
+function label(t,he,d,x,y,z,s=1,range=45){const c=document.createElement('canvas');c.width=512;c.height=100;const g=c.getContext('2d');g.scale(.5,.5);
  g.fillStyle='rgba(30,24,15,0.78)';g.beginPath();g.roundRect(6,6,1012,188,40);g.fill();g.strokeStyle='rgba(240,192,96,.95)';g.lineWidth=5;g.stroke();
  g.textAlign='center';let fs=66;g.font=`600 ${fs}px Georgia,serif`;while(g.measureText(t).width>960&&fs>30){fs-=4;g.font=`600 ${fs}px Georgia,serif`;}g.fillStyle='#fff7e6';g.fillText(t,512,88);
  g.fillStyle='#f0c060';g.font='58px "Frank Ruhl Libre","Times New Roman",serif';g.fillText(he,512,165);
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false}));
  sp.scale.set(2.6*s,.51*s,1);sp.position.set(x*A,y*A,z*A);sp.renderOrder=10;scene.add(sp);labels.push({sp,t,he,d,range:range*Math.max(1,s)});}
 const INFO=[
-['Har HaBayit','הר הבית','Explanada de 500 × 500 amot (Midot 2:1). El espacio libre mayor estaba al sur, luego al este, luego al norte, y el menor al oeste. Rodeada de pórticos con columnatas (stav), donde se reunía el pueblo.',200,40,230,5,900],
-['Shaar Shushan','שער שושן','Puerta oriental del Har HaBayit. Tenía grabada la imagen de Shushan HaBirá (Midot 1:3). La muralla del este era más baja para que el kohen que quemaba la Pará Adumá en el Har HaZeitim viera la entrada del Heijal.',446,34,0,2,200],
-['Shaarei Julda','שערי חולדה','Las dos puertas del sur, la entrada y salida principal del pueblo (Midot 1:3). Se entraba por la derecha y se salía por la izquierda, salvo el que estaba de duelo, que caminaba al revés (Midot 2:2).',200,26,322,2,250],
-['Shaar Kiponus','שער קיפונוס','Puerta del oeste del Har HaBayit (Midot 1:3).',-56,26,0,1.6,150],
-['Shaar Tadi','שער טדי','Puerta del norte. Según la Mishná no se usaba normalmente; por ella salía el kohen que se volvía impuro (Midot 1:3, Tamid 1:1).',210,26,-168,1.6,150],
-['Soreg','סורג','Cerca de enrejado de 10 tefajim de alto (Midot 2:3). Más allá no podían entrar los no judíos ni quien estaba impuro por un muerto. Los reyes griegos le abrieron 13 brechas; al repararlas se instituyeron 13 reverencias.',357,5,30,1.2,70],
-['Jeil','חיל','Franja de 10 amot entre el Soreg y la muralla, a la que se subía por 12 escalones de media amá cada uno (Midot 2:3).',342,10,-40,1.2,70],
-['Ezrat Nashim','עזרת נשים','Patio de 135 × 135 amot (Midot 2:5). Aquí se celebraba la Simjat Beit HaShoevá en Sucot; se construyó un balcón (guezuztra) para que las mujeres miraran desde arriba y los hombres abajo.',300,26,0,2.4,200],
-['Menorot de Simjat Beit HaShoevá','מנורות של זהב','Cuatro candelabros de oro de 50 amot con cuatro cuencos cada uno, encendidos sólo en Sucot con mechas hechas de las vestiduras gastadas de los kohanim. "Quien no vio la Simjat Beit HaShoevá no vio alegría en su vida" (Sucá 5:1-3).',232,60,-30,1.2,120],
-['Lishkat HaNezirim','לשכת הנזירים','Cámara del sureste: allí los nezirim cocinaban sus shlamim y se afeitaban el cabello, que echaban bajo la olla (Midot 2:5).',307,22,47,1.2],
-['Lishkat HaEtzim','לשכת העצים','Cámara del noreste: los kohanim con defectos físicos revisaban la leña, quitando la que tenía gusanos (Midot 2:5).',307,22,-47,1.2],
-['Lishkat HaMetzoraim','לשכת המצורעים','Cámara del noroeste: allí se sumergían los metzoraim en el día de su purificación (Midot 2:5).',212,22,-47,1.2],
-['Lishkat HaShemanim','לשכת השמנים','Cámara del suroeste: aquí se guardaban el aceite y el vino para las menajot y los nesajim (Midot 2:5).',212,22,47,1.2],
-['Shofarot','שופרות','Trece cajas de donación en forma de shofar, cada una con su destino escrito: shekalim, leña, levoná, oro para el kaporet, nedavá, etc. (Shekalim 6:5).',260,12,64,1.1],
-['Quince escalones','ט״ו מעלות','Quince escalones semicirculares de media amá, como los 15 Shir HaMaalot de Tehilim. Sobre ellos los Leviim tocaban y cantaban en Sucot (Midot 2:5, Sucá 5:4).',202,17,-12,1.2],
-['Shaar Nikanor','שער ניקנור','Puerta de bronce entre la Ezrat Nashim y la Azará. Sus puertas se salvaron milagrosamente en el mar al traerlas de Alejandría (Yomá 38a). Aquí se presentaban las parturientas, los metzoraim y la sotá.',190,38,0,1.8,120],
-['Ezrat Israel','עזרת ישראל','Franja de 11 amot donde estaban los israelim, incluidos los Anshei Maamad, representantes de todo el pueblo durante el korbán tamid (Midot 2:6, Taanit 4:2).',183,20,-38,1.3],
-['Duján','דוכן','Plataforma de tres escalones de media amá entre la Ezrat Israel y la Ezrat Kohanim. Desde aquí los Leviim cantaban el Shir shel Yom con kinor, nevel y metziltayim (Midot 2:6, Arajin 2:3-6).',175.5,22,-25,1.3],
-['Ezrat Kohanim','עזרת כהנים','Franja de 11 amot, una amá más alta que la Ezrat Israel (Midot 2:6).',170,19,30,1.2],
-['Mizbeaj HaOlá','מזבח העולה','32 × 32 amot de base y 10 de alto, de piedras enteras no tocadas por hierro, blanqueado dos veces al año. Yesod de 1 amá, Sovev a las 6 amot y karnot en las esquinas (Midot 3:1-4).',149,33,5,2.4,250],
-['Karnot','קרנות','Cuernos de 1 × 1 amá en las cuatro esquinas del mizbeaj, donde se ponía la sangre del jatat.',163,27,-10,1],
-['Jut HaSikra','חוט הסיקרא','Línea roja a media altura del mizbeaj: la sangre de arriba (jatat) se ponía sobre ella y la de abajo (olá, shlamim, asham) debajo (Midot 3:1).',165,20,22,1],
-['Maarajá','מערכה גדולה','Sobre el mizbeaj ardían tres fuegos: la maarajá grande para los korbanot, la segunda para las brasas de la ketoret y la de kiyum haesh (Yomá 4:6). El humo subía recto como una columna y el viento no lo movía (Avot 5:5).',156,30,5,1.2],
-['Tapúaj','תפוח','Montículo de ceniza en el centro del mizbeaj; a veces llegaba a 300 kor (Tamid 2:2).',148,27,-2,1],
-['Kevesh','כבש','Rampa de 32 amot al sur del mizbeaj. No tenía escalones, para no subir con pasos largos (Shemot 20:23). Los kohanim subían por la derecha y bajaban por la izquierda.',149,22,40,1.4],
-['Mesas de mármol y de plata','שלחנות','Al oeste del kevesh había dos mesas: una de mármol para los miembros del korbán y otra de plata para los utensilios de servicio (Shekalim 6:4).',137.5,20,34,1],
-['Kiyor','כיור','Lavabo de cobre donde los kohanim se lavaban manos y pies antes del servicio. Ben Katin le hizo 12 grifos y el Mujni, una rueda para sumergirlo y que el agua no se descalificara de noche (Yomá 3:10).',127,23,15,1.2],
-['Beit HaMitbajayim','בית המטבחיים','Al norte del mizbeaj: 24 anillos en el suelo para sujetar a los animales, 8 columnas bajas con vigas de cedro y ganchos de hierro, y 8 mesas de mármol para lavar las entrañas (Midot 3:5).',150,24,-36,1.6,90],
-['Korbán Tamid','קרבן תמיד','Cordero de un año ofrecido cada mañana y cada tarde. Antes de la shejitá se revisaba a la luz y se le daba de beber de un vaso de oro (Tamid 3:4).',148,18,-24.5,1],
-['Ulam','אולם','Pórtico de 100 amot de alto y 100 de ancho, con una entrada de 40 × 20 amot sin puertas. Sobre ella había cinco vigas de roble, cada una una amá más larga que la anterior (Midot 3:7).',111,70,-30,2.6,250],
-['Gefen shel Zahav','גפן של זהב','Vid de oro sobre la entrada del Heijal. Quien donaba una hoja, una uva o un racimo de oro lo colgaba en ella (Midot 3:8).',96,47,0,1.2],
-['Escalones del Ulam','מעלות האולם','Doce escalones de media amá entre el mizbeaj y el Ulam (Midot 3:6).',117,19,-20,1],
-['Mesas del Ulam','שלחנות האולם','Una de mármol y otra de oro: sobre la de mármol se ponía el lejem hapanim al entrar y sobre la de oro el viejo al salir, porque "se sube en santidad y no se baja" (Menajot 11:7).',98,25,-15.5,.9,25],
-['Heijal','היכל','40 amot de largo, 20 de ancho y 40 de alto, todo recubierto de oro salvo detrás de las puertas (Midot 4:1). La entrada medía 20 × 10 amot y tenía puertas plegables de oro.',80,50,0,1.8,90],
-['Menorá','מנורה','De oro puro, 18 tefajim de alto, en el lado sur. Cada mañana se limpiaban y preparaban las lámparas (hatavat haneirot) y por la tarde se encendían. Delante había una piedra con tres escalones (Tamid 3:9). Hay discusión sobre si los brazos eran curvos o rectos.',64,25,6,.6,15],
-['Shuljan','שלחן','En el lado norte: 12 panes (lejem hapanim) en dos pilas de seis, con dos cucharas de levoná. Se cambiaban cada Shabat (Menajot 11).',64,25,-6,.6,15],
-['Mizbeaj HaZahav','מזבח הזהב','Altar de la ketoret: 1 × 1 amá y 2 de alto, recubierto de oro. La ketoret se ofrecía mañana y tarde.',72,25.5,0,.6,15],
-['Parojet','פרוכת','En el Segundo Templo había dos parojot con una amá entre ellas (amá traksin). Estaban tejidas de tejelet, argamán, tolaat shani y shesh (Yomá 5:1, Shekalim 8:5).',50,46,0,1,30],
-['Kodesh HaKodashim','קדש הקדשים','20 × 20 amot. En el Segundo Templo el Arón ya no estaba; sólo la Even HaShetiyá, que sobresalía tres dedos del suelo. Sólo el Kohen Gadol entraba, en Yom Kipur (Yomá 5:2).',38,52,0,1.2,40],
-['Kalei Orev','כלה עורב','Púas de oro en el techo para que no se posaran los pájaros (Midot 4:6).',100,126,40,1.4,200],
-['Lishkat HaGazit','לשכת הגזית','Aquí sesionaba el Sanhedrín Gadol de 71 sabios. Estaba mitad en el área sagrada y mitad fuera (Yomá 25a, Midot 5:4).',171,38,67,1.4,90],
-['Lishkat HaGolá','לשכת הגולה','Con un pozo y una rueda que abastecían de agua a toda la Azará (Midot 5:4).',147,36,63,1.2],
-['Lishkat HaEtz','לשכת העץ','Una de las tres cámaras del lado sur de la Azará (Midot 5:4).',70,36,63,1.2],
-['Lishkat HaMélaj','לשכת המלח','Aquí se guardaba la sal que se ponía en todo korbán (Midot 5:3).',160,36,-63,1.1],
-['Lishkat HaParvá','לשכת הפרוה','Aquí se salaban las pieles de los korbanot; sobre ella estaba la mikve del Kohen Gadol para Yom Kipur (Midot 5:3).',148,36,-63,1.1],
-['Lishkat HaMedijín','לשכת המדיחין','Aquí se lavaban las entrañas de los korbanot (Midot 5:3).',136,36,-63,1.1],
-['Beit HaMoked','בית המוקד','Sala abovedada con un fuego permanente donde dormían los kohanim de guardia. Las llaves de la Azará se guardaban bajo una losa del piso (Tamid 1:1, Midot 1:8).',111,50,-72,1.4,90],
-['Shaar HaMayim','שער המים','Puerta sur de la Azará; por ella entraba el agua del nisuj hamayim en Sucot (Midot 2:6).',125,37,70,1],
-['Shaar HaBejorot','שער הבכורות','Puerta sur de la Azará (Midot 1:4).',95,37,70,1],
-['Shaar HaDélek','שער הדלק','Puerta sur de la Azará (Midot 1:4).',40,37,70,1],
-['Shaar HaNitzotz','שער הניצוץ','Puerta norte de la Azará, con una guardia de kohanim arriba y de leviim abajo (Midot 1:5).',40,37,-70,1],
-['Shaar HaKorbán','שער הקרבן','Puerta norte de la Azará, por donde entraban los korbanot de kodshei kodashim (Midot 1:5).',95,37,-70,1],
-['Kohen Gadol','כהן גדול','Ocho vestiduras: ketonet, mijnasáyim, avnet, mitznefet, meil de tejelet con campanas de oro y granadas en el borde, efod, joshen con las 12 piedras de las tribus, y tzitz de oro con "Kodesh LaHashem".',120,20,-8,.8,25],
-['Kohanim','כהנים','Cuatro vestiduras de lino blanco: ketonet, mijnasáyim, avnet (cinturón de tejelet, argamán y tolaat shani) y migbaat. Servían descalzos sobre el piso de la Azará.',152,27,-8,.9,40],
-['Leviim en el duján','לויים','Los Leviim cantaban el Shir shel Yom con instrumentos: mínimo 2 nevalim, 9 kinorot y un par de metziltayim (Arajin 2:3-5).',175.5,23,20,1,40],
-['Jatzotzrot','חצוצרות','Dos kohanim con trompetas de plata tocaban tekiá, teruá, tekiá. Ben Arzá tocaba el címbalo y los Leviim empezaban a cantar (Tamid 7:3).',137,22,44,.9,30],
-['Avodat HaKiyor','קידוש ידיים ורגלים','Los kohanim santificaban manos y pies juntos, la mano derecha sobre el pie derecho (Zevajim 19b).',127,22,10,.8,25],
-['Hatavat HaNeirot','הטבת הנרות','Un kohen limpia y prepara las lámparas de la Menorá por la mañana (Tamid 3:9).',64,24,2.6,.5,12],
-['Har HaZeitim','הר הזיתים','Al este del Monte. Desde él, a través de todas las puertas alineadas, se veía la entrada del Heijal (Midot 2:4).',1900,250,160,30,4000],
+['Har HaBayit','×”×¨ ×”×‘×™×ª','Explanada de 500 Ã— 500 amot (Midot 2:1). El espacio libre mayor estaba al sur, luego al este, luego al norte, y el menor al oeste. Rodeada de pÃ³rticos con columnatas (stav), donde se reunÃ­a el pueblo.',200,40,230,5,900],
+['Shaar Shushan','×©×¢×¨ ×©×•×©×Ÿ','Puerta oriental del Har HaBayit. TenÃ­a grabada la imagen de Shushan HaBirÃ¡ (Midot 1:3). La muralla del este era mÃ¡s baja para que el kohen que quemaba la ParÃ¡ AdumÃ¡ en el Har HaZeitim viera la entrada del Heijal.',446,34,0,2,200],
+['Shaarei Julda','×©×¢×¨×™ ×—×•×œ×“×”','Las dos puertas del sur, la entrada y salida principal del pueblo (Midot 1:3). Se entraba por la derecha y se salÃ­a por la izquierda, salvo el que estaba de duelo, que caminaba al revÃ©s (Midot 2:2).',200,26,322,2,250],
+['Shaar Kiponus','×©×¢×¨ ×§×™×¤×•× ×•×¡','Puerta del oeste del Har HaBayit (Midot 1:3).',-56,26,0,1.6,150],
+['Shaar Tadi','×©×¢×¨ ×˜×“×™','Puerta del norte. SegÃºn la MishnÃ¡ no se usaba normalmente; por ella salÃ­a el kohen que se volvÃ­a impuro (Midot 1:3, Tamid 1:1).',210,26,-168,1.6,150],
+['Soreg','×¡×•×¨×’','Cerca de enrejado de 10 tefajim de alto (Midot 2:3). MÃ¡s allÃ¡ no podÃ­an entrar los no judÃ­os ni quien estaba impuro por un muerto. Los reyes griegos le abrieron 13 brechas; al repararlas se instituyeron 13 reverencias.',357,5,30,1.2,70],
+['Jeil','×—×™×œ','Franja de 10 amot entre el Soreg y la muralla, a la que se subÃ­a por 12 escalones de media amÃ¡ cada uno (Midot 2:3).',342,10,-40,1.2,70],
+['Ezrat Nashim','×¢×–×¨×ª × ×©×™×','Patio de 135 Ã— 135 amot (Midot 2:5). AquÃ­ se celebraba la Simjat Beit HaShoevÃ¡ en Sucot; se construyÃ³ un balcÃ³n (guezuztra) para que las mujeres miraran desde arriba y los hombres abajo.',300,26,0,2.4,200],
+['Menorot de Simjat Beit HaShoevÃ¡','×ž× ×•×¨×•×ª ×©×œ ×–×”×‘','Cuatro candelabros de oro de 50 amot con cuatro cuencos cada uno, encendidos sÃ³lo en Sucot con mechas hechas de las vestiduras gastadas de los kohanim. "Quien no vio la Simjat Beit HaShoevÃ¡ no vio alegrÃ­a en su vida" (SucÃ¡ 5:1-3).',232,60,-30,1.2,120],
+['Lishkat HaNezirim','×œ×©×›×ª ×”× ×–×™×¨×™×','CÃ¡mara del sureste: allÃ­ los nezirim cocinaban sus shlamim y se afeitaban el cabello, que echaban bajo la olla (Midot 2:5).',307,22,47,1.2],
+['Lishkat HaEtzim','×œ×©×›×ª ×”×¢×¦×™×','CÃ¡mara del noreste: los kohanim con defectos fÃ­sicos revisaban la leÃ±a, quitando la que tenÃ­a gusanos (Midot 2:5).',307,22,-47,1.2],
+['Lishkat HaMetzoraim','×œ×©×›×ª ×”×ž×¦×•×¨×¢×™×','CÃ¡mara del noroeste: allÃ­ se sumergÃ­an los metzoraim en el dÃ­a de su purificaciÃ³n (Midot 2:5).',212,22,-47,1.2],
+['Lishkat HaShemanim','×œ×©×›×ª ×”×©×ž× ×™×','CÃ¡mara del suroeste: aquÃ­ se guardaban el aceite y el vino para las menajot y los nesajim (Midot 2:5).',212,22,47,1.2],
+['Shofarot','×©×•×¤×¨×•×ª','Trece cajas de donaciÃ³n en forma de shofar, cada una con su destino escrito: shekalim, leÃ±a, levonÃ¡, oro para el kaporet, nedavÃ¡, etc. (Shekalim 6:5).',260,12,64,1.1],
+['Quince escalones','×˜×´×• ×ž×¢×œ×•×ª','Quince escalones semicirculares de media amÃ¡, como los 15 Shir HaMaalot de Tehilim. Sobre ellos los Leviim tocaban y cantaban en Sucot (Midot 2:5, SucÃ¡ 5:4).',202,17,-12,1.2],
+['Shaar Nikanor','×©×¢×¨ × ×™×§× ×•×¨','Puerta de bronce entre la Ezrat Nashim y la AzarÃ¡. Sus puertas se salvaron milagrosamente en el mar al traerlas de AlejandrÃ­a (YomÃ¡ 38a). AquÃ­ se presentaban las parturientas, los metzoraim y la sotÃ¡.',190,38,0,1.8,120],
+['Ezrat Israel','×¢×–×¨×ª ×™×©×¨××œ','Franja de 11 amot donde estaban los israelim, incluidos los Anshei Maamad, representantes de todo el pueblo durante el korbÃ¡n tamid (Midot 2:6, Taanit 4:2).',183,20,-38,1.3],
+['DujÃ¡n','×“×•×›×Ÿ','Plataforma de tres escalones de media amÃ¡ entre la Ezrat Israel y la Ezrat Kohanim. Desde aquÃ­ los Leviim cantaban el Shir shel Yom con kinor, nevel y metziltayim (Midot 2:6, Arajin 2:3-6).',175.5,22,-25,1.3],
+['Ezrat Kohanim','×¢×–×¨×ª ×›×”× ×™×','Franja de 11 amot, una amÃ¡ mÃ¡s alta que la Ezrat Israel (Midot 2:6).',170,19,30,1.2],
+['Mizbeaj HaOlÃ¡','×ž×–×‘×— ×”×¢×•×œ×”','32 Ã— 32 amot de base y 10 de alto, de piedras enteras no tocadas por hierro, blanqueado dos veces al aÃ±o. Yesod de 1 amÃ¡, Sovev a las 6 amot y karnot en las esquinas (Midot 3:1-4).',149,33,5,2.4,250],
+['Karnot','×§×¨× ×•×ª','Cuernos de 1 Ã— 1 amÃ¡ en las cuatro esquinas del mizbeaj, donde se ponÃ­a la sangre del jatat.',163,27,-10,1],
+['Jut HaSikra','×—×•×˜ ×”×¡×™×§×¨×','LÃ­nea roja a media altura del mizbeaj: la sangre de arriba (jatat) se ponÃ­a sobre ella y la de abajo (olÃ¡, shlamim, asham) debajo (Midot 3:1).',165,20,22,1],
+['MaarajÃ¡','×ž×¢×¨×›×” ×’×“×•×œ×”','Sobre el mizbeaj ardÃ­an tres fuegos: la maarajÃ¡ grande para los korbanot, la segunda para las brasas de la ketoret y la de kiyum haesh (YomÃ¡ 4:6). El humo subÃ­a recto como una columna y el viento no lo movÃ­a (Avot 5:5).',156,30,5,1.2],
+['TapÃºaj','×ª×¤×•×—','MontÃ­culo de ceniza en el centro del mizbeaj; a veces llegaba a 300 kor (Tamid 2:2).',148,27,-2,1],
+['Kevesh','×›×‘×©','Rampa de 32 amot al sur del mizbeaj. No tenÃ­a escalones, para no subir con pasos largos (Shemot 20:23). Los kohanim subÃ­an por la derecha y bajaban por la izquierda.',149,22,40,1.4],
+['Mesas de mÃ¡rmol y de plata','×©×œ×—× ×•×ª','Al oeste del kevesh habÃ­a dos mesas: una de mÃ¡rmol para los miembros del korbÃ¡n y otra de plata para los utensilios de servicio (Shekalim 6:4).',137.5,20,34,1],
+['Kiyor','×›×™×•×¨','Lavabo de cobre donde los kohanim se lavaban manos y pies antes del servicio. Ben Katin le hizo 12 grifos y el Mujni, una rueda para sumergirlo y que el agua no se descalificara de noche (YomÃ¡ 3:10).',127,23,15,1.2],
+['Beit HaMitbajayim','×‘×™×ª ×”×ž×˜×‘×—×™×™×','Al norte del mizbeaj: 24 anillos en el suelo para sujetar a los animales, 8 columnas bajas con vigas de cedro y ganchos de hierro, y 8 mesas de mÃ¡rmol para lavar las entraÃ±as (Midot 3:5).',150,24,-36,1.6,90],
+['KorbÃ¡n Tamid','×§×¨×‘×Ÿ ×ª×ž×™×“','Cordero de un aÃ±o ofrecido cada maÃ±ana y cada tarde. Antes de la shejitÃ¡ se revisaba a la luz y se le daba de beber de un vaso de oro (Tamid 3:4).',148,18,-24.5,1],
+['Ulam','××•×œ×','PÃ³rtico de 100 amot de alto y 100 de ancho, con una entrada de 40 Ã— 20 amot sin puertas. Sobre ella habÃ­a cinco vigas de roble, cada una una amÃ¡ mÃ¡s larga que la anterior (Midot 3:7).',111,70,-30,2.6,250],
+['Gefen shel Zahav','×’×¤×Ÿ ×©×œ ×–×”×‘','Vid de oro sobre la entrada del Heijal. Quien donaba una hoja, una uva o un racimo de oro lo colgaba en ella (Midot 3:8).',96,47,0,1.2],
+['Escalones del Ulam','×ž×¢×œ×•×ª ×”××•×œ×','Doce escalones de media amÃ¡ entre el mizbeaj y el Ulam (Midot 3:6).',117,19,-20,1],
+['Mesas del Ulam','×©×œ×—× ×•×ª ×”××•×œ×','Una de mÃ¡rmol y otra de oro: sobre la de mÃ¡rmol se ponÃ­a el lejem hapanim al entrar y sobre la de oro el viejo al salir, porque "se sube en santidad y no se baja" (Menajot 11:7).',98,25,-15.5,.9,25],
+['Heijal','×”×™×›×œ','40 amot de largo, 20 de ancho y 40 de alto, todo recubierto de oro salvo detrÃ¡s de las puertas (Midot 4:1). La entrada medÃ­a 20 Ã— 10 amot y tenÃ­a puertas plegables de oro.',80,50,0,1.8,90],
+['MenorÃ¡','×ž× ×•×¨×”','De oro puro, 18 tefajim de alto, en el lado sur. Cada maÃ±ana se limpiaban y preparaban las lÃ¡mparas (hatavat haneirot) y por la tarde se encendÃ­an. Delante habÃ­a una piedra con tres escalones (Tamid 3:9). Hay discusiÃ³n sobre si los brazos eran curvos o rectos.',64,25,6,.6,15],
+['Shuljan','×©×œ×—×Ÿ','En el lado norte: 12 panes (lejem hapanim) en dos pilas de seis, con dos cucharas de levonÃ¡. Se cambiaban cada Shabat (Menajot 11).',64,25,-6,.6,15],
+['Mizbeaj HaZahav','×ž×–×‘×— ×”×–×”×‘','Altar de la ketoret: 1 Ã— 1 amÃ¡ y 2 de alto, recubierto de oro. La ketoret se ofrecÃ­a maÃ±ana y tarde.',72,25.5,0,.6,15],
+['Parojet','×¤×¨×•×›×ª','En el Segundo Templo habÃ­a dos parojot con una amÃ¡ entre ellas (amÃ¡ traksin). Estaban tejidas de tejelet, argamÃ¡n, tolaat shani y shesh (YomÃ¡ 5:1, Shekalim 8:5).',50,46,0,1,30],
+['Kodesh HaKodashim','×§×“×© ×”×§×“×©×™×','20 Ã— 20 amot. En el Segundo Templo el ArÃ³n ya no estaba; sÃ³lo la Even HaShetiyÃ¡, que sobresalÃ­a tres dedos del suelo. SÃ³lo el Kohen Gadol entraba, en Yom Kipur (YomÃ¡ 5:2).',38,52,0,1.2,40],
+['Kalei Orev','×›×œ×” ×¢×•×¨×‘','PÃºas de oro en el techo para que no se posaran los pÃ¡jaros (Midot 4:6).',100,126,40,1.4,200],
+['Lishkat HaGazit','×œ×©×›×ª ×”×’×–×™×ª','AquÃ­ sesionaba el SanhedrÃ­n Gadol de 71 sabios. Estaba mitad en el Ã¡rea sagrada y mitad fuera (YomÃ¡ 25a, Midot 5:4).',171,38,67,1.4,90],
+['Lishkat HaGolÃ¡','×œ×©×›×ª ×”×’×•×œ×”','Con un pozo y una rueda que abastecÃ­an de agua a toda la AzarÃ¡ (Midot 5:4).',147,36,63,1.2],
+['Lishkat HaEtz','×œ×©×›×ª ×”×¢×¥','Una de las tres cÃ¡maras del lado sur de la AzarÃ¡ (Midot 5:4).',70,36,63,1.2],
+['Lishkat HaMÃ©laj','×œ×©×›×ª ×”×ž×œ×—','AquÃ­ se guardaba la sal que se ponÃ­a en todo korbÃ¡n (Midot 5:3).',160,36,-63,1.1],
+['Lishkat HaParvÃ¡','×œ×©×›×ª ×”×¤×¨×•×”','AquÃ­ se salaban las pieles de los korbanot; sobre ella estaba la mikve del Kohen Gadol para Yom Kipur (Midot 5:3).',148,36,-63,1.1],
+['Lishkat HaMedijÃ­n','×œ×©×›×ª ×”×ž×“×™×—×™×Ÿ','AquÃ­ se lavaban las entraÃ±as de los korbanot (Midot 5:3).',136,36,-63,1.1],
+['Beit HaMoked','×‘×™×ª ×”×ž×•×§×“','Sala abovedada con un fuego permanente donde dormÃ­an los kohanim de guardia. Las llaves de la AzarÃ¡ se guardaban bajo una losa del piso (Tamid 1:1, Midot 1:8).',111,50,-72,1.4,90],
+['Shaar HaMayim','×©×¢×¨ ×”×ž×™×','Puerta sur de la AzarÃ¡; por ella entraba el agua del nisuj hamayim en Sucot (Midot 2:6).',125,37,70,1],
+['Shaar HaBejorot','×©×¢×¨ ×”×‘×›×•×¨×•×ª','Puerta sur de la AzarÃ¡ (Midot 1:4).',95,37,70,1],
+['Shaar HaDÃ©lek','×©×¢×¨ ×”×“×œ×§','Puerta sur de la AzarÃ¡ (Midot 1:4).',40,37,70,1],
+['Shaar HaNitzotz','×©×¢×¨ ×”× ×™×¦×•×¥','Puerta norte de la AzarÃ¡, con una guardia de kohanim arriba y de leviim abajo (Midot 1:5).',40,37,-70,1],
+['Shaar HaKorbÃ¡n','×©×¢×¨ ×”×§×¨×‘×Ÿ','Puerta norte de la AzarÃ¡, por donde entraban los korbanot de kodshei kodashim (Midot 1:5).',95,37,-70,1],
+['Kohen Gadol','×›×”×Ÿ ×’×“×•×œ','Ocho vestiduras: ketonet, mijnasÃ¡yim, avnet, mitznefet, meil de tejelet con campanas de oro y granadas en el borde, efod, joshen con las 12 piedras de las tribus, y tzitz de oro con "Kodesh LaHashem".',120,20,-8,.8,25],
+['Kohanim','×›×”× ×™×','Cuatro vestiduras de lino blanco: ketonet, mijnasÃ¡yim, avnet (cinturÃ³n de tejelet, argamÃ¡n y tolaat shani) y migbaat. ServÃ­an descalzos sobre el piso de la AzarÃ¡.',152,27,-8,.9,40],
+['Leviim en el dujÃ¡n','×œ×•×™×™×','Los Leviim cantaban el Shir shel Yom con instrumentos: mÃ­nimo 2 nevalim, 9 kinorot y un par de metziltayim (Arajin 2:3-5).',175.5,23,20,1,40],
+['Jatzotzrot','×—×¦×•×¦×¨×•×ª','Dos kohanim con trompetas de plata tocaban tekiÃ¡, teruÃ¡, tekiÃ¡. Ben ArzÃ¡ tocaba el cÃ­mbalo y los Leviim empezaban a cantar (Tamid 7:3).',137,22,44,.9,30],
+['Avodat HaKiyor','×§×™×“×•×© ×™×“×™×™× ×•×¨×’×œ×™×','Los kohanim santificaban manos y pies juntos, la mano derecha sobre el pie derecho (Zevajim 19b).',127,22,10,.8,25],
+['Hatavat HaNeirot','×”×˜×‘×ª ×”× ×¨×•×ª','Un kohen limpia y prepara las lÃ¡mparas de la MenorÃ¡ por la maÃ±ana (Tamid 3:9).',64,24,2.6,.5,12],
+['Har HaZeitim','×”×¨ ×”×–×™×ª×™×','Al este del Monte. Desde Ã©l, a travÃ©s de todas las puertas alineadas, se veÃ­a la entrada del Heijal (Midot 2:4).',1900,250,160,30,4000],
 ];
 for(const i of INFO)label(...i);
 const infoEl=document.getElementById('info');
 function showInfo(l){document.getElementById('iT').textContent=l.t;document.getElementById('iH').textContent=l.he;document.getElementById('iD').textContent=l.d;infoEl.hidden=false;if(renderer.xr.isPresenting)vrPanel(l.t,l.he,l.d);}
 document.getElementById('infoX').onclick=()=>infoEl.hidden=true;
 let labelsOn=true;
-function toggleLabels(){labelsOn=!labelsOn;document.getElementById('bLabels').textContent='Etiquetas: '+(labelsOn?'sí':'no');}
+function toggleLabels(){labelsOn=!labelsOn;document.getElementById('bLabels').textContent='Etiquetas: '+(labelsOn?'sÃ­':'no');}
 function pickLabel(o,d){let best=null,bs=1;const v=new THREE.Vector3();
  for(const l of labels){if(!l.sp.visible)continue;v.copy(l.sp.position).sub(o);const dist=v.length();v.normalize();const ang=Math.acos(Math.min(1,v.dot(d)));const th=Math.max(.02,l.sp.scale.x*.45/dist);const s=ang/th;if(s<bs){bs=s;best=l;}}
  return best;}
@@ -545,14 +545,14 @@ function vrPanel(t,he,d){const g=vrCan.getContext('2d');g.clearRect(0,0,1024,640
 
 // ---------- viewpoints ----------
 const VIEWS=[
-['Vista aérea',700,170,90,120,20,0,true],['Shaar Shushan',430,0,0,300,8,0],['Explanada sur',200,0,210,110,30,0],['Ezrat Nashim',305,6,0,190,25,0],
-['Shaar Nikanor',214,6,0,170,25,0],['Ezrat Israel',184,13.5,22,150,20,10],['Duján de los Leviim',181,13.5,-30,175,17,-20],['Junto al Mizbeaj',165,14.5,48,149,22,8],
+['Vista aÃ©rea',700,170,90,120,20,0,true],['Shaar Shushan',430,0,0,300,8,0],['Explanada sur',200,0,210,110,30,0],['Ezrat Nashim',305,6,0,190,25,0],
+['Shaar Nikanor',214,6,0,170,25,0],['Ezrat Israel',184,13.5,22,150,20,10],['DujÃ¡n de los Leviim',181,13.5,-30,175,17,-20],['Junto al Mizbeaj',165,14.5,48,149,22,8],
 ['Sobre el Mizbeaj',161,23.5,16,150,25,4],['Beit HaMitbajayim',168,14.5,-30,140,17,-30],['Kiyor y Ulam',133,14.5,-6,105,45,0],['Dentro del Ulam',104,20.5,-6,94,42,0],
 ['Dentro del Heijal',86,20.5,0,60,24,0],['Frente a la Parojet',53,20.5,0,40,40,0]];
 let vi=0,fly=false;
 const vbox=document.getElementById('views');VIEWS.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>goView(i);vbox.appendChild(b);});
 let pitch=0;
-function setFly(v){fly=v;document.getElementById('bFly').textContent='Volar: '+(fly?'sí':'no');}
+function setFly(v){fly=v;document.getElementById('bFly').textContent='Volar: '+(fly?'sÃ­':'no');}
 function goView(i){vi=(i+VIEWS.length)%VIEWS.length;const [n,x,y,z,lx,ly,lz,f]=VIEWS[vi];setFly(!!f);
  const dx=lx-x,dz=lz-z,dy=(ly-y)*A-1.6;rig.rotation.y=Math.atan2(-dx,-dz);rig.position.set(x*A,y*A,z*A);
  pitch=Math.atan2(dy,Math.hypot(dx,dz)*A);if(!renderer.xr.isPresenting)camera.rotation.set(pitch,0,0);
@@ -575,17 +575,17 @@ for(let i=0;i<2;i++){const c=renderer.xr.getController(i);rig.add(c);
  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-6)]),new THREE.LineBasicMaterial({color:0xf0c060,transparent:true,opacity:.7}));c.add(line);
  const h=new THREE.Mesh(new THREE.BoxGeometry(.04,.03,.12),new THREE.MeshLambertMaterial({color:0x5a4828}));c.add(h);
  c.addEventListener('connected',e=>{c.userData.hand=e.data.handedness;ctrls[e.data.handedness]=c;});}
-renderer.xr.addEventListener('sessionstart',()=>{camera.position.set(0,0,0);camera.rotation.set(0,0,0);setTimeout(()=>vrPanel('Bienvenido','ברוכים הבאים','Joystick izquierdo: caminar (grip = correr). Joystick derecho: girar. Gatillo: apunta a una etiqueta para leerla. A / X: lugar siguiente / anterior. B: etiquetas. Y: volar (joystick derecho sube y baja).'),500);});
+renderer.xr.addEventListener('sessionstart',()=>{camera.position.set(0,0,0);camera.rotation.set(0,0,0);setTimeout(()=>vrPanel('Bienvenido','×‘×¨×•×›×™× ×”×‘××™×','Joystick izquierdo: caminar (grip = correr). Joystick derecho: girar suave. Gatillo: apunta a una etiqueta para leerla. A / X: lugar siguiente / anterior. B: etiquetas. Y: volar (joystick derecho sube y baja).'),500);});
 renderer.xr.addEventListener('sessionend',()=>{camera.position.set(0,1.65,0);camera.rotation.set(pitch,0,0);vrMesh.visible=false;});
 const prev={};let turnLatch=false;const xin={x:0,z:0,run:false,up:0};
-function xrInput(){const s=renderer.xr.getSession();xin.x=xin.z=xin.up=0;xin.run=false;if(!s)return;
+function xrInput(){const s=renderer.xr.getSession();xin.x=xin.z=xin.up=xin.turn=0;xin.run=false;if(!s)return;
  for(const src of s.inputSources){const gp=src.gamepad;if(!gp)continue;const h=src.handedness,a=gp.axes||[];
   const a0=a[0]||0,a1=a[1]||0,a2=a[2]||0,a3=a[3]||0;const useHi=Math.abs(a2)+Math.abs(a3)>=Math.abs(a0)+Math.abs(a1);const ax=useHi?a2:a0,ay=useHi?a3:a1;
   const pr=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);const edge=i=>{const k=h+i,p=pr(i),e=p&&!prev[k];prev[k]=p;return e;};
   if(edge(0)){const c=ctrls[h];if(c){const o=new THREE.Vector3(),q=new THREE.Quaternion();c.getWorldPosition(o);c.getWorldQuaternion(q);const l=pickLabel(o,new THREE.Vector3(0,0,-1).applyQuaternion(q));if(l)showInfo(l);else vrMesh.visible=false;}}
   if(h==='left'){xin.x=Math.abs(ax)>.15?ax:0;xin.z=Math.abs(ay)>.15?ay:0;xin.run=pr(1);if(edge(4))goView(vi-1);if(edge(5))setFly(!fly);}
-  else{if(Math.abs(ax)>.7&&!turnLatch){turnLatch=true;snap(ax>0?-PI/6:PI/6);}else if(Math.abs(ax)<.3)turnLatch=false;
-   if(fly)xin.up=Math.abs(ay)>.2?-ay:0;else if(Math.abs(ay)>.2&&Math.abs(ay)>Math.abs(ax)&&!xin.z)xin.z=ay;if(pr(1))xin.run=true;if(edge(4))goView(vi+1);if(edge(5))toggleLabels();}}}
+  else{const k=Math.max(0,Math.abs(ax)-.15)/.85;xin.turn=-Math.sign(ax)*k*k*1.4; // giro suave: hasta ~80Â°/s
+   if(fly)xin.up=Math.abs(ay)>.2?-ay:0;if(pr(1))xin.run=true;if(edge(4))goView(vi+1);if(edge(5))toggleLabels();}}}
 function snap(a){const p=new THREE.Vector3();camera.getWorldPosition(p);const o=new THREE.Vector3(rig.position.x-p.x,0,rig.position.z-p.z).applyAxisAngle(new THREE.Vector3(0,1,0),a);rig.position.x=p.x+o.x;rig.position.z=p.z+o.z;rig.rotation.y+=a;}
 
 // ---------- movement ----------
@@ -602,10 +602,9 @@ function move(dt){let mx=xin.x,mz=xin.z,up=xin.up,run=xin.run||keys.ShiftLeft||k
 // ---------- loop ----------
 const clock=new THREE.Clock();let lt=0;const tmp=new THREE.Vector3();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
- xrInput();move(dt);sky.position.copy(rig.position);
+ xrInput();if(xin.turn)snap(xin.turn*dt);move(dt);sky.position.copy(rig.position);
  for(const a of actors)a(t,dt);
  for(const f of flames){const k=Math.sin(t*13+f.userData.p)*.5+.5;f.scale.set(1-.2*k,.75+.5*k,1-.2*k);f.position.y=f.userData.b+k*.05;}
- fl.intensity=26+Math.sin(t*11)*4;
  for(const s of smokes){const u=s.userData;u.a=(u.a+dt/12)%1;s.position.set(u.x,u.y+u.a*u.h,u.z);const sz=u.size*(.6+u.a*1.6);s.scale.set(sz,sz,1);s.material.opacity=.55*(1-u.a)*Math.min(1,u.a*8);}
  if(t-lt>.2){lt=t;camera.getWorldPosition(tmp);for(const l of labels){const d=l.sp.position.distanceTo(tmp);l.sp.visible=labelsOn&&d<l.range&&d>.8;}}
  if(vrMesh.visible){vrTimer-=dt;if(vrTimer<=0)vrMesh.visible=false;}
